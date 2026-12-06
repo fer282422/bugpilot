@@ -4,7 +4,9 @@ import { afterEach } from 'vitest';
 
 const storageValues = new Map<string, string>();
 const storage: Storage = {
-  get length() { return storageValues.size; },
+  get length() {
+    return storageValues.size;
+  },
   clear: () => storageValues.clear(),
   getItem: (key) => storageValues.get(key) ?? null,
   key: (index) => [...storageValues.keys()][index] ?? null,
@@ -20,7 +22,10 @@ class ResizeObserverMock {
   unobserve() {}
   disconnect() {}
 }
-Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: ResizeObserverMock });
+Object.defineProperty(globalThis, 'ResizeObserver', {
+  configurable: true,
+  value: ResizeObserverMock,
+});
 
 afterEach(() => {
   cleanup();

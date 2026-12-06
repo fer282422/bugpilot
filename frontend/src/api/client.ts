@@ -31,7 +31,12 @@ export class ApiError extends Error {
   readonly code: string;
   readonly details?: ApiErrorBody['error']['details'];
 
-  constructor(status: number, code: string, message: string, details?: ApiErrorBody['error']['details']) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: ApiErrorBody['error']['details'],
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -43,7 +48,8 @@ export class ApiError extends Error {
 type RequestOptions = Omit<RequestInit, 'body'> & { body?: unknown };
 
 function fallbackMessage(status: number, path: string): string {
-  if (status === 0) return 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
+  if (status === 0)
+    return 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
   if (status >= 500) return 'Ocurrió un error inesperado. Inténtalo más tarde.';
   if (status === 401 && path === '/auth/login') return 'Correo o contraseña incorrectos.';
   return FALLBACKS[status] ?? 'Ocurrió un error inesperado. Inténtalo más tarde.';
@@ -76,9 +82,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   if (!response.ok) {
     const body = payload as Partial<ApiErrorBody> | undefined;
     const apiError = body?.error;
-    const message = typeof apiError?.message === 'string' && apiError.message.trim()
-      ? apiError.message
-      : fallbackMessage(response.status, path);
+    const message =
+      typeof apiError?.message === 'string' && apiError.message.trim()
+        ? apiError.message
+        : fallbackMessage(response.status, path);
     if (response.status === 401 && path !== '/auth/login') {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem('bugpilot.user');
@@ -92,7 +99,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 export const api = {
   request,
-  login: (input: LoginInput) => request<LoginResponse>('/auth/login', { method: 'POST', body: input }),
+  login: (input: LoginInput) =>
+    request<LoginResponse>('/auth/login', { method: 'POST', body: input }),
   me: () => request<User>('/auth/me'),
   listUsers: (active?: boolean) => {
     const query = active === undefined ? '' : `?active=${active}`;
@@ -108,7 +116,8 @@ export const api = {
     }
     return request<PaginatedBugs>(`/bugs${query.size ? `?${query.toString()}` : ''}`);
   },
-  createBug: (input: CreateBugInput) => request<BugDetail>('/bugs', { method: 'POST', body: input }),
+  createBug: (input: CreateBugInput) =>
+    request<BugDetail>('/bugs', { method: 'POST', body: input }),
   getBug: (id: number) => request<BugDetail>(`/bugs/${id}`),
   updateBug: (id: number, input: UpdateBugInput) =>
     request<BugDetail>(`/bugs/${id}`, { method: 'PATCH', body: input }),

@@ -18,7 +18,9 @@ export const ROLE_LABELS: Record<Role, string> = { ADMIN: 'Admin', DEVELOPER: 'D
 
 export function formatDate(value: string | null): string {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('es-PA', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  return new Intl.DateTimeFormat('es-PA', { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(value),
+  );
 }
 
 export function relativeDate(value: string): string {

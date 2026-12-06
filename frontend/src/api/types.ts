@@ -44,12 +44,7 @@ export interface Comment {
 }
 
 export type HistoryField =
-  | 'status'
-  | 'priority'
-  | 'assigneeId'
-  | 'title'
-  | 'description'
-  | 'stepsToReproduce';
+  'status' | 'priority' | 'assigneeId' | 'title' | 'description' | 'stepsToReproduce';
 
 export interface HistoryEntry {
   id: number;

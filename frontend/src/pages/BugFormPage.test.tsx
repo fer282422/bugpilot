@@ -19,7 +19,9 @@ describe('formulario de bug', () => {
   });
 
   it('muestra las validaciones de título, descripción y prioridad', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(developer), { status: 200 }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify(developer), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
     render(<App />);
@@ -30,7 +32,9 @@ describe('formulario de bug', () => {
     await user.click(screen.getByRole('button', { name: 'Crear bug' }));
 
     expect(screen.getByText('El título debe tener al menos 5 caracteres.')).toBeInTheDocument();
-    expect(screen.getByText('La descripción debe tener al menos 10 caracteres.')).toBeInTheDocument();
+    expect(
+      screen.getByText('La descripción debe tener al menos 10 caracteres.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Selecciona una prioridad.')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

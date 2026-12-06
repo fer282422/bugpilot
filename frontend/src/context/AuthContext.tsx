@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, TOKEN_KEY } from '../api/client';
 import type { LoginInput, User } from '../api/types';
@@ -21,22 +29,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) return;
-    api.me().then((currentUser) => {
-      if (active) setUser(currentUser);
-    }).catch(() => {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem('bugpilot.user');
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => { active = false; };
+    api
+      .me()
+      .then((currentUser) => {
+        if (active) setUser(currentUser);
+      })
+      .catch(() => {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem('bugpilot.user');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     function onUnauthorized() {
       setUser(null);
       setLoading(false);
-      navigate('/login', { replace: true, state: { notice: 'Tu sesión expiró. Inicia sesión de nuevo.' } });
+      navigate('/login', {
+        replace: true,
+        state: { notice: 'Tu sesión expiró. Inicia sesión de nuevo.' },
+      });
     }
     window.addEventListener('bugpilot:unauthorized', onUnauthorized);
     return () => window.removeEventListener('bugpilot:unauthorized', onUnauthorized);

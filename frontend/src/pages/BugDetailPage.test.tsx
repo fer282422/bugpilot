@@ -38,19 +38,27 @@ function bug(status: string, assignee: { id: number; name: string; email: string
 function setup(detail: ReturnType<typeof bug>, actor: typeof developer | typeof admin = developer) {
   localStorage.setItem('bugpilot.token', `${actor.role.toLowerCase()}-token`);
   window.history.replaceState({}, '', '/bugs/42');
-  vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
-    const path = new URL(String(input), 'http://localhost').pathname;
-    if (path === '/api/auth/me') return Promise.resolve(new Response(JSON.stringify(actor), { status: 200 }));
-    if (path === '/api/bugs/42') return Promise.resolve(new Response(JSON.stringify(detail), { status: 200 }));
-    if (path === '/api/bugs/42/comments') return Promise.resolve(new Response('[]', { status: 200 }));
-    if (path === '/api/users') return Promise.resolve(new Response('[]', { status: 200 }));
-    return Promise.resolve(new Response('[]', { status: 200 }));
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://localhost').pathname;
+      if (path === '/api/auth/me')
+        return Promise.resolve(new Response(JSON.stringify(actor), { status: 200 }));
+      if (path === '/api/bugs/42')
+        return Promise.resolve(new Response(JSON.stringify(detail), { status: 200 }));
+      if (path === '/api/bugs/42/comments')
+        return Promise.resolve(new Response('[]', { status: 200 }));
+      if (path === '/api/users') return Promise.resolve(new Response('[]', { status: 200 }));
+      return Promise.resolve(new Response('[]', { status: 200 }));
+    }),
+  );
   render(<App />);
 }
 
 describe('acciones del detalle según rol', () => {
-  beforeEach(() => { window.history.replaceState({}, '', '/bugs/42'); });
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/bugs/42');
+  });
 
   it('muestra al developer el paso a progreso aun sin responsable', async () => {
     setup(bug('ABIERTO', null));
