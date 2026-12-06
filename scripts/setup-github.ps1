@@ -1,4 +1,4 @@
-# Crea labels, milestones e issues del backlog de BugPilot en el repo actual de GitHub.
+﻿# Crea labels, milestones e issues del backlog de BugPilot en el repo actual de GitHub.
 # Requisito: gh instalado, `gh auth login` hecho y el repo ya creado con remoto `origin`.
 # Uso: powershell -ExecutionPolicy Bypass -File scripts\setup-github.ps1
 
