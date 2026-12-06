@@ -4,6 +4,8 @@ import { ToastProvider } from './context/ToastContext';
 import { Layout } from './components/Layout';
 import { ProtectedRoute, PublicOnlyRoute, RoleRoute } from './components/Routes';
 import { LoginPage } from './pages/LoginPage';
+import { BugFormPage } from './pages/BugFormPage';
+import { BugListPage } from './pages/BugListPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 
 function NotFoundPage() {
@@ -20,8 +22,8 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
                 <Route index element={<PlaceholderPage title="Dashboard" />} />
-                <Route path="bugs" element={<PlaceholderPage title="Bugs" />} />
-                <Route path="bugs/new" element={<PlaceholderPage title="Nuevo bug" />} />
+                <Route path="bugs" element={<BugListPage />} />
+                <Route path="bugs/new" element={<BugFormPage />} />
                 <Route path="bugs/:id" element={<PlaceholderPage title="Detalle de bug" />} />
                 <Route element={<RoleRoute roles={['ADMIN']} />}><Route path="admin/users" element={<PlaceholderPage title="Usuarios" />} /></Route>
               </Route>

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { Button, ErrorAlert, Input } from '../components/ui';
@@ -22,6 +22,8 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const errorRef = useRef<HTMLDivElement>(null);
   const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+
+  useEffect(() => { document.title = 'Iniciar sesión · BugPilot'; }, []);
 
   function validate(): Record<string, string> {
     const errors: Record<string, string> = {};
