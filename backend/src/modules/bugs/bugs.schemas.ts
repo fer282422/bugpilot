@@ -26,5 +26,21 @@ export const listBugsSchema = z
   })
   .strict();
 
+export const updateBugSchema = z
+  .object({
+    title: z.string().trim().min(5).max(120).optional(),
+    description: z.string().trim().min(10).max(5000).optional(),
+    stepsToReproduce: optionalSteps,
+    priority: z.enum(BUG_PRIORITY).optional(),
+  })
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, 'Debe enviar al menos un campo');
+
+export const assignBugSchema = z
+  .object({ assigneeId: z.coerce.number().int().positive().nullable() })
+  .strict();
+
 export type CreateBugInput = z.infer<typeof createBugSchema>;
 export type ListBugsInput = z.infer<typeof listBugsSchema>;
+export type UpdateBugInput = z.infer<typeof updateBugSchema>;
+export type AssignBugInput = z.infer<typeof assignBugSchema>;

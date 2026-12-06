@@ -1,10 +1,36 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/authenticate';
 import { validate } from '../../middlewares/validate';
-import { createBugController, getBugController, listBugsController } from './bugs.controller';
-import { bugIdSchema, createBugSchema, listBugsSchema } from './bugs.schemas';
+import { requireRole } from '../../middlewares/requireRole';
+import {
+  assignBugController,
+  createBugController,
+  getBugController,
+  listBugsController,
+  updateBugController,
+} from './bugs.controller';
+import {
+  assignBugSchema,
+  bugIdSchema,
+  createBugSchema,
+  listBugsSchema,
+  updateBugSchema,
+} from './bugs.schemas';
 
 export const bugsRouter = Router();
 bugsRouter.get('/', authenticate, validate({ query: listBugsSchema }), listBugsController);
 bugsRouter.post('/', authenticate, validate({ body: createBugSchema }), createBugController);
+bugsRouter.patch(
+  '/:id',
+  authenticate,
+  validate({ params: bugIdSchema, body: updateBugSchema }),
+  updateBugController,
+);
+bugsRouter.patch(
+  '/:id/assign',
+  authenticate,
+  requireRole('ADMIN'),
+  validate({ params: bugIdSchema, body: assignBugSchema }),
+  assignBugController,
+);
 bugsRouter.get('/:id', authenticate, validate({ params: bugIdSchema }), getBugController);
