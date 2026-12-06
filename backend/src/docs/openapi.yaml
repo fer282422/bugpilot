@@ -1,0 +1,1020 @@
+openapi: 3.0.3
+info:
+  title: BugPilot API
+  version: 0.1.0
+  description: |
+    API REST de BugPilot (gestor de incidencias). Contrato correspondiente a docs/specs/api.md.
+    Todas las rutas requieren `Authorization: Bearer <token>` salvo `GET /health` y `POST /auth/login`.
+    Los errores siguen el formato RN-14: `{ "error": { "code", "message", "details?" } }`.
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+tags:
+  - name: Health
+  - name: Auth
+  - name: Users
+  - name: Bugs
+  - name: Comments
+  - name: History
+  - name: Dashboard
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Estado del servicio
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Iniciar sesión
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: Credenciales válidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Credenciales inválidas (INVALID_CREDENTIALS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: Email o contraseña incorrectos
+        '403':
+          description: Usuario desactivado (USER_INACTIVE, RN-02)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: USER_INACTIVE
+                  message: El usuario está desactivado
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Usuario autenticado actual
+      operationId: getMe
+      responses:
+        '200':
+          description: Usuario actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users:
+    get:
+      tags: [Users]
+      summary: Listar usuarios (campos públicos)
+      operationId: listUsers
+      parameters:
+        - name: active
+          in: query
+          required: false
+          description: Filtra por estado de activación
+          schema:
+            type: string
+            enum: ['true', 'false']
+      responses:
+        '200':
+          description: Usuarios ordenados por nombre
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Users]
+      summary: Crear usuario (solo ADMIN)
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserInput'
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Email ya registrado (EMAIL_IN_USE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: EMAIL_IN_USE
+                  message: El email ya está registrado
+
+  /users/{id}:
+    patch:
+      tags: [Users]
+      summary: Cambiar nombre, rol o estado activo (solo ADMIN)
+      operationId: updateUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserInput'
+      responses:
+        '200':
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Un ADMIN no puede desactivarse ni quitarse el rol ADMIN (SELF_MODIFICATION)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: SELF_MODIFICATION
+                  message: No puedes desactivarte ni quitarte el rol ADMIN
+
+  /bugs:
+    get:
+      tags: [Bugs]
+      summary: Listar bugs con filtros, búsqueda y paginación
+      operationId: listBugs
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/BugStatus'
+        - name: priority
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/BugPriority'
+        - name: assigneeId
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: reporterId
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: q
+          in: query
+          required: false
+          description: Subcadena buscada en título o descripción
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: sort
+          in: query
+          required: false
+          description: Campo de orden; prefijo "-" para descendente
+          schema:
+            type: string
+            enum: [createdAt, '-createdAt', updatedAt, '-updatedAt']
+            default: '-createdAt'
+      responses:
+        '200':
+          description: Página de bugs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBugs'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Bugs]
+      summary: Crear bug (estado inicial ABIERTO, reporter = usuario actual)
+      operationId: createBug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBugInput'
+      responses:
+        '201':
+          description: Bug creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BugDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /bugs/{id}:
+    get:
+      tags: [Bugs]
+      summary: Detalle de un bug
+      operationId: getBug
+      parameters:
+        - $ref: '#/components/parameters/BugId'
+      responses:
+        '200':
+          description: Detalle del bug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BugDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Bugs]
+      summary: Editar título, descripción, pasos o prioridad (RN-08)
+      description: |
+        DEVELOPER solo edita bugs que reportó y no puede cambiar la prioridad; ADMIN edita cualquiera.
+        Un bug CERRADO no se puede editar (RN-09). Cambios en title, description y priority generan historial (RN-10).
+      operationId: updateBug
+      parameters:
+        - $ref: '#/components/parameters/BugId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBugInput'
+      responses:
+        '200':
+          description: Bug actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BugDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/BugClosed'
+
+  /bugs/{id}/assign:
+    patch:
+      tags: [Bugs]
+      summary: Asignar, reasignar o desasignar un bug (solo ADMIN, RN-07)
+      description: |
+        assigneeId null desasigna (solo permitido si el bug está ABIERTO).
+        El usuario asignado debe existir y estar activo (RN-02). Genera historial con field "assigneeId".
+      operationId: assignBug
+      parameters:
+        - $ref: '#/components/parameters/BugId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignBugInput'
+      responses:
+        '200':
+          description: Bug actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BugDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: BUG_CLOSED, ASSIGNEE_INACTIVE o ASSIGNEE_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                bugClosed:
+                  value:
+                    error:
+                      code: BUG_CLOSED
+                      message: El bug está cerrado; reábrelo para modificarlo
+                assigneeInactive:
+                  value:
+                    error:
+                      code: ASSIGNEE_INACTIVE
+                      message: No se puede asignar a un usuario desactivado
+                assigneeRequired:
+                  value:
+                    error:
+                      code: ASSIGNEE_REQUIRED
+                      message: Solo se puede desasignar un bug ABIERTO
+
+  /bugs/{id}/status:
+    patch:
+      tags: [Bugs]
+      summary: Cambiar estado del bug (RN-06, RN-07)
+      description: |
+        Transiciones válidas: ABIERTO->EN_PROGRESO (requiere asignado), EN_PROGRESO->RESUELTO,
+        RESUELTO->EN_PROGRESO, RESUELTO->CERRADO (ADMIN), ABIERTO/EN_PROGRESO->CERRADO (ADMIN, comment obligatorio),
+        CERRADO->ABIERTO (ADMIN). Un DEVELOPER solo cambia el estado de bugs asignados a él.
+        Orden de verificación: 404, 409 INVALID_TRANSITION, 409 ASSIGNEE_REQUIRED, 403 FORBIDDEN, 400 COMMENT_REQUIRED.
+        El cambio, el historial y el comentario opcional se guardan en una sola transacción.
+      operationId: changeBugStatus
+      parameters:
+        - $ref: '#/components/parameters/BugId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeStatusInput'
+      responses:
+        '200':
+          description: Estado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BugDetail'
+        '400':
+          description: VALIDATION_ERROR o COMMENT_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                validation:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Datos de entrada inválidos
+                      details:
+                        - path: status
+                          message: Valor no permitido
+                commentRequired:
+                  value:
+                    error:
+                      code: COMMENT_REQUIRED
+                      message: Debes indicar el motivo del cierre
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: INVALID_TRANSITION o ASSIGNEE_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidTransition:
+                  value:
+                    error:
+                      code: INVALID_TRANSITION
+                      message: No se puede pasar de ABIERTO a RESUELTO
+                assigneeRequired:
+                  value:
+                    error:
+                      code: ASSIGNEE_REQUIRED
+                      message: El bug debe estar asignado
+
+  /bugs/{id}/comments:
+    get:
+      tags: [Comments]
+      summary: Listar comentarios del bug (orden cronológico ascendente)
+      operationId: listComments
+      parameters:
+        - $ref: '#/components/parameters/BugId'
+      responses:
+        '200':
+          description: Comentarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Comments]
+      summary: Agregar comentario (no permitido en bugs CERRADO)
+      operationId: createComment
+      parameters:
+        - $ref: '#/components/parameters/BugId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentInput'
+      responses:
+        '201':
+          description: Comentario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/BugClosed'
+
+  /bugs/{id}/history:
+    get:
+      tags: [History]
+      summary: Historial inmutable del bug (orden cronológico ascendente)
+      operationId: listHistory
+      parameters:
+        - $ref: '#/components/parameters/BugId'
+      responses:
+        '200':
+          description: Entradas de historial
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistoryEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Resumen para el dashboard
+      operationId: getDashboardSummary
+      responses:
+        '200':
+          description: Totales y últimos bugs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token obtenido en POST /auth/login. Expira en 8 horas (RN-13).
+
+  parameters:
+    BugId:
+      name: id
+      in: path
+      required: true
+      description: Id del bug
+      schema:
+        type: integer
+        minimum: 1
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: Id del usuario
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    BadRequest:
+      description: Datos de entrada inválidos (VALIDATION_ERROR)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Datos de entrada inválidos
+              details:
+                - path: title
+                  message: Debe tener entre 5 y 120 caracteres
+    Unauthorized:
+      description: Token ausente, inválido o expirado, o usuario inactivo (UNAUTHORIZED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: Autenticación requerida
+    Forbidden:
+      description: Permisos insuficientes (FORBIDDEN)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: FORBIDDEN
+              message: No tienes permiso para realizar esta acción
+    NotFound:
+      description: Recurso no encontrado (NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: NOT_FOUND
+              message: Bug no encontrado
+    BugClosed:
+      description: El bug está CERRADO (BUG_CLOSED, RN-09)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: BUG_CLOSED
+              message: El bug está cerrado; reábrelo para modificarlo
+
+  schemas:
+    Role:
+      type: string
+      enum: [ADMIN, DEVELOPER]
+    BugStatus:
+      type: string
+      enum: [ABIERTO, EN_PROGRESO, RESUELTO, CERRADO]
+    BugPriority:
+      type: string
+      enum: [BAJA, MEDIA, ALTA, CRITICA]
+    HistoryField:
+      type: string
+      enum: [status, priority, assigneeId, title, description]
+
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - COMMENT_REQUIRED
+        - UNAUTHORIZED
+        - INVALID_CREDENTIALS
+        - USER_INACTIVE
+        - FORBIDDEN
+        - NOT_FOUND
+        - EMAIL_IN_USE
+        - INVALID_TRANSITION
+        - ASSIGNEE_REQUIRED
+        - ASSIGNEE_INACTIVE
+        - BUG_CLOSED
+        - SELF_MODIFICATION
+        - INTERNAL_ERROR
+    ValidationIssue:
+      type: object
+      required: [path, message]
+      properties:
+        path:
+          type: string
+          example: title
+        message:
+          type: string
+          example: Debe tener entre 5 y 120 caracteres
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                $ref: '#/components/schemas/ValidationIssue'
+
+    HealthResponse:
+      type: object
+      required: [status, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        timestamp:
+          type: string
+          format: date-time
+
+    User:
+      type: object
+      required: [id, name, email, role, active, createdAt]
+      properties:
+        id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: Ana Dev
+        email:
+          type: string
+          format: email
+          example: ana@bugpilot.dev
+        role:
+          $ref: '#/components/schemas/Role'
+        active:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+    UserRef:
+      type: object
+      required: [id, name, email]
+      properties:
+        id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: Ana Dev
+        email:
+          type: string
+          format: email
+          example: ana@bugpilot.dev
+
+    Bug:
+      type: object
+      required: [id, title, status, priority, reporter, assignee, createdAt, updatedAt, closedAt]
+      properties:
+        id:
+          type: integer
+          example: 42
+        title:
+          type: string
+          example: Login falla con email en mayúsculas
+        status:
+          $ref: '#/components/schemas/BugStatus'
+        priority:
+          $ref: '#/components/schemas/BugPriority'
+        reporter:
+          $ref: '#/components/schemas/UserRef'
+        assignee:
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+    BugDetail:
+      allOf:
+        - $ref: '#/components/schemas/Bug'
+        - type: object
+          required: [description, stepsToReproduce]
+          properties:
+            description:
+              type: string
+              example: Al iniciar sesión con ADMIN@bugpilot.dev se rechaza la contraseña correcta.
+            stepsToReproduce:
+              type: string
+              nullable: true
+              example: |
+                1. Ir a /login
+                2. Escribir el email en mayúsculas
+    PaginatedBugs:
+      type: object
+      required: [data, page, pageSize, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bug'
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 20
+
+    Comment:
+      type: object
+      required: [id, bugId, body, author, createdAt]
+      properties:
+        id:
+          type: integer
+          example: 7
+        bugId:
+          type: integer
+          example: 42
+        body:
+          type: string
+          example: Reproducido en Chrome 131.
+        author:
+          $ref: '#/components/schemas/UserRef'
+        createdAt:
+          type: string
+          format: date-time
+
+    HistoryEntry:
+      type: object
+      required: [id, bugId, field, oldValue, newValue, user, createdAt]
+      properties:
+        id:
+          type: integer
+          example: 15
+        bugId:
+          type: integer
+          example: 42
+        field:
+          $ref: '#/components/schemas/HistoryField'
+        oldValue:
+          type: string
+          nullable: true
+          example: ABIERTO
+        newValue:
+          type: string
+          nullable: true
+          example: EN_PROGRESO
+        user:
+          $ref: '#/components/schemas/UserRef'
+        createdAt:
+          type: string
+          format: date-time
+
+    CountByStatus:
+      type: object
+      required: [ABIERTO, EN_PROGRESO, RESUELTO, CERRADO]
+      properties:
+        ABIERTO:
+          type: integer
+        EN_PROGRESO:
+          type: integer
+        RESUELTO:
+          type: integer
+        CERRADO:
+          type: integer
+    CountByPriority:
+      type: object
+      required: [BAJA, MEDIA, ALTA, CRITICA]
+      properties:
+        BAJA:
+          type: integer
+        MEDIA:
+          type: integer
+        ALTA:
+          type: integer
+        CRITICA:
+          type: integer
+    DashboardSummary:
+      type: object
+      required: [total, byStatus, byPriority, openCritical, assignedToMe, recent]
+      properties:
+        total:
+          type: integer
+          example: 20
+        byStatus:
+          $ref: '#/components/schemas/CountByStatus'
+        byPriority:
+          $ref: '#/components/schemas/CountByPriority'
+        openCritical:
+          type: integer
+          description: Bugs CRITICA en estado ABIERTO o EN_PROGRESO
+          example: 2
+        assignedToMe:
+          type: integer
+          description: Bugs asignados al usuario actual con estado distinto de CERRADO
+          example: 3
+        recent:
+          type: array
+          description: Los 5 bugs más recientes por createdAt
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/Bug'
+
+    LoginInput:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@bugpilot.dev
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          example: Admin12345
+    LoginResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: JWT HS256 con expiración de 8 horas
+        user:
+          $ref: '#/components/schemas/User'
+
+    CreateUserInput:
+      type: object
+      additionalProperties: false
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        role:
+          $ref: '#/components/schemas/Role'
+    UpdateUserInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        role:
+          $ref: '#/components/schemas/Role'
+        active:
+          type: boolean
+
+    CreateBugInput:
+      type: object
+      additionalProperties: false
+      required: [title, description, priority]
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+        description:
+          type: string
+          minLength: 10
+          maxLength: 5000
+        stepsToReproduce:
+          type: string
+          nullable: true
+          maxLength: 5000
+        priority:
+          $ref: '#/components/schemas/BugPriority'
+    UpdateBugInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+        description:
+          type: string
+          minLength: 10
+          maxLength: 5000
+        stepsToReproduce:
+          type: string
+          nullable: true
+          maxLength: 5000
+        priority:
+          $ref: '#/components/schemas/BugPriority'
+    AssignBugInput:
+      type: object
+      additionalProperties: false
+      required: [assigneeId]
+      properties:
+        assigneeId:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Id del usuario activo a asignar; null para desasignar
+    ChangeStatusInput:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/BugStatus'
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Obligatorio al cerrar desde ABIERTO o EN_PROGRESO; se guarda como comentario
+    CreateCommentInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
