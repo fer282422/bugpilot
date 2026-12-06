@@ -4,6 +4,7 @@ import { validate } from '../../middlewares/validate';
 import { requireRole } from '../../middlewares/requireRole';
 import {
   assignBugController,
+  changeBugStatusController,
   createBugController,
   getBugController,
   listBugsController,
@@ -12,6 +13,7 @@ import {
 import {
   assignBugSchema,
   bugIdSchema,
+  changeStatusSchema,
   createBugSchema,
   listBugsSchema,
   updateBugSchema,
@@ -32,5 +34,11 @@ bugsRouter.patch(
   requireRole('ADMIN'),
   validate({ params: bugIdSchema, body: assignBugSchema }),
   assignBugController,
+);
+bugsRouter.patch(
+  '/:id/status',
+  authenticate,
+  validate({ params: bugIdSchema, body: changeStatusSchema }),
+  changeBugStatusController,
 );
 bugsRouter.get('/:id', authenticate, validate({ params: bugIdSchema }), getBugController);

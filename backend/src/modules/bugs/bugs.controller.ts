@@ -1,5 +1,12 @@
 import type { RequestHandler } from 'express';
-import { assignBug, createBug, getBug, listBugs, updateBug } from './bugs.service';
+import {
+  assignBug,
+  changeBugStatus,
+  createBug,
+  getBug,
+  listBugs,
+  updateBug,
+} from './bugs.service';
 
 export const listBugsController: RequestHandler = async (req, res, next) => {
   try {
@@ -36,6 +43,14 @@ export const updateBugController: RequestHandler = async (req, res, next) => {
 export const assignBugController: RequestHandler = async (req, res, next) => {
   try {
     res.status(200).json(await assignBug(Number(req.params.id), req.body, req.user!));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changeBugStatusController: RequestHandler = async (req, res, next) => {
+  try {
+    res.status(200).json(await changeBugStatus(req.user!, Number(req.params.id), req.body));
   } catch (error) {
     next(error);
   }

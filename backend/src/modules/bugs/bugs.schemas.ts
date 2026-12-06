@@ -40,7 +40,15 @@ export const assignBugSchema = z
   .object({ assigneeId: z.coerce.number().int().positive().nullable() })
   .strict();
 
+export const changeStatusSchema = z
+  .object({
+    status: z.enum(BUG_STATUS),
+    comment: z.string().trim().min(1).max(2000).optional(),
+  })
+  .strict();
+
 export type CreateBugInput = z.infer<typeof createBugSchema>;
 export type ListBugsInput = z.infer<typeof listBugsSchema>;
 export type UpdateBugInput = z.infer<typeof updateBugSchema>;
 export type AssignBugInput = z.infer<typeof assignBugSchema>;
+export type ChangeStatusInput = z.infer<typeof changeStatusSchema>;

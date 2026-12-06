@@ -1,8 +1,15 @@
 import type { Bug, Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../errors/AppError';
-import type { AuthUser } from '../../constants';
-import type { AssignBugInput, CreateBugInput, ListBugsInput, UpdateBugInput } from './bugs.schemas';
+import type { AuthUser, BugStatus } from '../../constants';
+import type {
+  AssignBugInput,
+  ChangeStatusInput,
+  CreateBugInput,
+  ListBugsInput,
+  UpdateBugInput,
+} from './bugs.schemas';
+import { getTransition } from './bug-status';
 
 const bugInclude = {
   reporter: { select: { id: true, name: true, email: true } },
@@ -146,6 +153,60 @@ export async function assignBug(id: number, input: AssignBugInput, actor: AuthUs
         newValue: input.assigneeId === null ? null : String(input.assigneeId),
       },
     });
+    return tx.bug.findUnique({ where: { id }, include: bugInclude });
+  });
+}
+
+export async function changeBugStatus(actor: AuthUser, id: number, input: ChangeStatusInput) {
+  const bug = await prisma.bug.findUnique({ where: { id } });
+  if (!bug) throw new AppError(404, 'NOT_FOUND', 'Bug no encontrado');
+
+  // RN-06: se rechazan todos los pares que no aparecen en la tabla pura.
+  const transition = getTransition(bug.status as BugStatus, input.status);
+  if (!transition) {
+    throw new AppError(409, 'INVALID_TRANSITION', `No se puede pasar de ${bug.status} a ${input.status}`, {
+      from: bug.status,
+      to: input.status,
+    });
+  }
+  // RN-06, RN-07: la asignación se valida antes de comprobar permisos.
+  if (transition.requiresAssignee && bug.assigneeId === null) {
+    throw new AppError(409, 'ASSIGNEE_REQUIRED', 'El bug debe estar asignado');
+  }
+  // RN-07: ADMIN gestiona todas las transiciones; DEVELOPER solo las propias asignadas.
+  if (
+    actor.role !== 'ADMIN' &&
+    (transition.adminOnly || bug.assigneeId !== actor.id)
+  ) {
+    throw new AppError(403, 'FORBIDDEN', 'No tienes permiso para cambiar el estado de este bug');
+  }
+  // RN-06: cerrar desde ABIERTO o EN_PROGRESO exige un motivo.
+  if (transition.requiresComment && !input.comment) {
+    throw new AppError(400, 'COMMENT_REQUIRED', 'Debes indicar el motivo del cierre');
+  }
+
+  // RN-06, RN-10, RN-11, RN-12: estado, historial, fecha y comentario se confirman juntos.
+  const closedAt = input.status === 'CERRADO' ? new Date() : bug.status === 'CERRADO' ? null : undefined;
+  return prisma.$transaction(async (tx) => {
+    await tx.bug.update({
+      where: { id },
+      data: {
+        status: input.status,
+        ...(closedAt === undefined ? {} : { closedAt }),
+      },
+    });
+    await tx.bugHistory.create({
+      data: {
+        bugId: id,
+        userId: actor.id,
+        field: 'status',
+        oldValue: bug.status,
+        newValue: input.status,
+      },
+    });
+    if (input.comment) {
+      await tx.comment.create({ data: { bugId: id, authorId: actor.id, body: input.comment } });
+    }
     return tx.bug.findUnique({ where: { id }, include: bugInclude });
   });
 }
