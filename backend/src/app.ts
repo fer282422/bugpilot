@@ -4,6 +4,7 @@ import path from 'node:path';
 import { config } from './config/env';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
+import { usersRouter } from './modules/users/users.routes';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -13,6 +14,7 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 app.use('/api/auth', authRouter);
+app.use('/api/users', usersRouter);
 app.use('/api/docs', express.static(path.resolve(process.cwd(), 'src/docs')));
 app.use('/api', notFoundHandler);
 app.use(errorHandler);
