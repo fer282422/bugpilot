@@ -73,6 +73,40 @@ describe('PATCH /api/bugs/:id/status', () => {
     });
   });
 
+  it('closes an in-progress bug with a reason', async () => {
+    const inProgress = await makeBug(admin.id, { status: 'EN_PROGRESO', assigneeId: dev.id });
+    const closed = await withToken(adminToken)
+      .patch(`/api/bugs/${inProgress.id}/status`)
+      .send({ status: 'CERRADO', comment: 'No se corregirá en esta versión' })
+      .expect(200);
+    expect(closed.body).toMatchObject({ status: 'CERRADO' });
+    expect(closed.body.closedAt).toBeTruthy();
+    expect(await prisma.comment.findFirst({ where: { bugId: inProgress.id } })).toMatchObject({
+      body: 'No se corregirá en esta versión',
+      authorId: admin.id,
+    });
+
+  });
+
+  it('requires a reason to close an in-progress bug', async () => {
+    const withoutReason = await makeBug(admin.id, { status: 'EN_PROGRESO', assigneeId: dev.id });
+    const response = await withToken(adminToken)
+      .patch(`/api/bugs/${withoutReason.id}/status`)
+      .send({ status: 'CERRADO' })
+      .expect(400);
+    expect(response.body.error.code).toBe('COMMENT_REQUIRED');
+    expect((await prisma.bug.findUniqueOrThrow({ where: { id: withoutReason.id } })).status).toBe('EN_PROGRESO');
+  });
+
+  it('forbids a developer from reopening a closed bug', async () => {
+    const closed = await makeBug(admin.id, { status: 'CERRADO', closedAt: new Date(), assigneeId: dev.id });
+    const response = await withToken(devToken)
+      .patch(`/api/bugs/${closed.id}/status`)
+      .send({ status: 'ABIERTO' })
+      .expect(403);
+    expect(response.body.error.code).toBe('FORBIDDEN');
+  });
+
   it('reopens while clearing closedAt and preserving the assignee', async () => {
     const closed = await makeBug(admin.id, {
       status: 'CERRADO',
