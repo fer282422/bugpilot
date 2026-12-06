@@ -16,10 +16,6 @@ const bugInclude = {
   assignee: { select: { id: true, name: true, email: true } },
 } satisfies Prisma.BugInclude;
 
-function asciiLower(value: string): string {
-  return value.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
-}
-
 export async function listBugs(input: ListBugsInput) {
   // RD-01..RD-04: filtros AND, búsqueda ASCII insensible a mayúsculas y paginación acotada.
   const { q, page, pageSize, sort, ...filters } = input;
@@ -28,20 +24,30 @@ export async function listBugs(input: ListBugsInput) {
     ...(filters.priority ? { priority: filters.priority } : {}),
     ...(filters.assigneeId ? { assigneeId: filters.assigneeId } : {}),
     ...(filters.reporterId ? { reporterId: filters.reporterId } : {}),
+    ...(q
+      ? {
+          OR: [
+            { title: { contains: q } },
+            { description: { contains: q } },
+          ],
+        }
+      : {}),
   };
   const [field, direction] = sort.startsWith('-')
     ? [sort.slice(1), 'desc']
     : [sort, 'asc'];
   const orderBy = [{ [field]: direction }, { id: direction }] as Prisma.BugOrderByWithRelationInput[];
-  const candidates = await prisma.bug.findMany({ where, include: bugInclude, orderBy });
-  const filtered = q
-    ? candidates.filter((bug) => {
-        const needle = asciiLower(q);
-        return asciiLower(bug.title).includes(needle) || asciiLower(bug.description).includes(needle);
-      })
-    : candidates;
-  const start = (page - 1) * pageSize;
-  return { data: filtered.slice(start, start + pageSize), page, pageSize, total: filtered.length };
+  const [total, data] = await Promise.all([
+    prisma.bug.count({ where }),
+    prisma.bug.findMany({
+      where,
+      include: bugInclude,
+      orderBy,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
+  return { data, page, pageSize, total };
 }
 
 export async function createBug(actor: AuthUser, input: CreateBugInput) {
