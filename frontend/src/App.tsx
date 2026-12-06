@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage';
 import { BugFormPage } from './pages/BugFormPage';
 import { BugListPage } from './pages/BugListPage';
 import { BugDetailPage } from './pages/BugDetailPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 
 function NotFoundPage() {
@@ -22,7 +23,7 @@ export default function App() {
             <Route element={<PublicOnlyRoute />}><Route path="/login" element={<LoginPage />} /></Route>
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
-                <Route index element={<PlaceholderPage title="Dashboard" />} />
+                <Route index element={<DashboardPage />} />
                 <Route path="bugs" element={<BugListPage />} />
                 <Route path="bugs/new" element={<BugFormPage />} />
                 <Route path="bugs/:id" element={<BugDetailPage />} />

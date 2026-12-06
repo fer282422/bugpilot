@@ -14,6 +14,14 @@ const storage: Storage = {
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
 Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
 
+class ResizeObserverMock {
+  constructor() {}
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: ResizeObserverMock });
+
 afterEach(() => {
   cleanup();
   storage.clear();

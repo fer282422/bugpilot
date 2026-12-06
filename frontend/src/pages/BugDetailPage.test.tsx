@@ -10,6 +10,14 @@ const developer = {
   active: true,
   createdAt: '2026-12-06T10:00:00.000Z',
 };
+const admin = {
+  id: 1,
+  name: 'Admin',
+  email: 'admin@bugpilot.dev',
+  role: 'ADMIN' as const,
+  active: true,
+  createdAt: '2026-12-06T10:00:00.000Z',
+};
 
 function bug(status: string, assignee: { id: number; name: string; email: string } | null) {
   return {
@@ -27,14 +35,15 @@ function bug(status: string, assignee: { id: number; name: string; email: string
   };
 }
 
-function setup(detail: ReturnType<typeof bug>) {
-  localStorage.setItem('bugpilot.token', 'developer-token');
+function setup(detail: ReturnType<typeof bug>, actor: typeof developer | typeof admin = developer) {
+  localStorage.setItem('bugpilot.token', `${actor.role.toLowerCase()}-token`);
   window.history.replaceState({}, '', '/bugs/42');
   vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
     const path = new URL(String(input), 'http://localhost').pathname;
-    if (path === '/api/auth/me') return Promise.resolve(new Response(JSON.stringify(developer), { status: 200 }));
+    if (path === '/api/auth/me') return Promise.resolve(new Response(JSON.stringify(actor), { status: 200 }));
     if (path === '/api/bugs/42') return Promise.resolve(new Response(JSON.stringify(detail), { status: 200 }));
     if (path === '/api/bugs/42/comments') return Promise.resolve(new Response('[]', { status: 200 }));
+    if (path === '/api/users') return Promise.resolve(new Response('[]', { status: 200 }));
     return Promise.resolve(new Response('[]', { status: 200 }));
   }));
   render(<App />);
@@ -59,5 +68,13 @@ describe('acciones del detalle según rol', () => {
     expect(await screen.findByRole('button', { name: 'Marcar como resuelto' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cerrar bug' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+  });
+
+  it('muestra asignación, edición y cierre al administrador', async () => {
+    setup(bug('RESUELTO', null), admin);
+
+    expect(await screen.findByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Responsable' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cerrar bug' })).toBeInTheDocument();
   });
 });

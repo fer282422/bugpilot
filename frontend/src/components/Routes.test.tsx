@@ -18,11 +18,29 @@ describe('guarda por rol', () => {
   });
 
   it('redirige a un developer y avisa que la sección es exclusiva', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(developer), { status: 200 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((input: RequestInfo | URL) => {
+        const path = new URL(String(input), 'http://localhost').pathname;
+        const dashboard = {
+          total: 0,
+          byStatus: { ABIERTO: 0, EN_PROGRESO: 0, RESUELTO: 0, CERRADO: 0 },
+          byPriority: { BAJA: 0, MEDIA: 0, ALTA: 0, CRITICA: 0 },
+          openCritical: 0,
+          assignedToMe: 0,
+          recent: [],
+        };
+        return Promise.resolve(
+          new Response(JSON.stringify(path === '/api/auth/me' ? developer : dashboard), {
+            status: 200,
+          }),
+        );
+      }),
+    );
     render(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(await screen.findByRole('status')).toHaveTextContent('No tienes permiso para acceder a esa sección.');
+    expect(await screen.findByText(/No tienes permiso para acceder/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Usuarios' })).not.toBeInTheDocument();
   });
 });

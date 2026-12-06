@@ -22,7 +22,11 @@ describe('login', () => {
   });
 
   it('inicia sesión y guarda el JWT', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => response({ token: 'jwt-demo', user: admin })));
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://localhost').pathname;
+      const dashboard = { total: 0, byStatus: { ABIERTO: 0, EN_PROGRESO: 0, RESUELTO: 0, CERRADO: 0 }, byPriority: { BAJA: 0, MEDIA: 0, ALTA: 0, CRITICA: 0 }, openCritical: 0, assignedToMe: 0, recent: [] };
+      return path === '/api/auth/login' ? response({ token: 'jwt-demo', user: admin }) : response(dashboard);
+    }));
     const user = userEvent.setup();
     render(<App />);
 
