@@ -106,12 +106,12 @@ Cardinalidades:
 | `id` | `Int` | PK, autoincremental | Identificador. |
 | `bugId` | `Int` | FK → `Bug.id`, obligatorio | Bug afectado. |
 | `userId` | `Int` | FK → `User.id`, obligatorio | Quién hizo el cambio. |
-| `field` | `String` | `status` \| `priority` \| `assigneeId` \| `title` \| `description` (RN-10) | Campo modificado. |
+| `field` | `String` | `status` \| `priority` \| `assigneeId` \| `title` \| `description` \| `stepsToReproduce` (RN-10) | Campo modificado. |
 | `oldValue` | `String?` | Nullable | Valor anterior serializado como texto (`null` si no había, p. ej. sin asignado). |
 | `newValue` | `String?` | Nullable | Valor nuevo serializado como texto (`null` al desasignar). |
 | `createdAt` | `DateTime` | Default `now()` | Fecha del cambio. |
 
-Serialización de valores: `status`/`priority` → el código (`"ABIERTO"`); `assigneeId` → el id como texto (`"3"`); `title`/`description` → el texto completo. La API enriquece la respuesta del historial con el nombre del usuario que hizo el cambio; el front resuelve el nombre del asignado a partir de `GET /users`.
+Serialización de valores: `status`/`priority` → el código (`"ABIERTO"`); `assigneeId` → el id como texto (`"3"`); `title`/`description`/`stepsToReproduce` → el texto completo. Para `stepsToReproduce`, `oldValue` o `newValue` es `null` al borrar o cuando el valor anterior no existía. La API enriquece la respuesta del historial con el nombre del usuario que hizo el cambio; el front resuelve el nombre del asignado a partir de `GET /users`.
 
 ## 3. Índices
 
@@ -232,7 +232,7 @@ model BugHistory {
   id        Int      @id @default(autoincrement())
   bugId     Int
   userId    Int
-  /// "status" | "priority" | "assigneeId" | "title" | "description"
+  /// "status" | "priority" | "assigneeId" | "title" | "description" | "stepsToReproduce"
   field     String
   oldValue  String?
   newValue  String?
