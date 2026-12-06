@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 
@@ -84,5 +85,53 @@ describe('acciones del detalle según rol', () => {
     expect(await screen.findByRole('button', { name: 'Editar' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Responsable' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerrar bug' })).toBeInTheDocument();
+  });
+
+  it('carga usuarios para el developer y muestra nombres en el historial de asignacion', async () => {
+    const inactiveUser = {
+      ...developer,
+      id: 3,
+      name: 'Carlos Inactivo',
+      active: false,
+    };
+    const history = [
+      {
+        id: 15,
+        bugId: 42,
+        field: 'assigneeId',
+        oldValue: '2',
+        newValue: '3',
+        user: { id: 1, name: 'Admin', email: 'admin@bugpilot.dev' },
+        createdAt: '2026-12-06T11:00:00.000Z',
+      },
+    ];
+    localStorage.setItem('bugpilot.token', 'developer-token');
+    window.history.replaceState({}, '', '/bugs/42');
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://localhost').pathname;
+      const response =
+        path === '/api/auth/me'
+          ? developer
+          : path === '/api/bugs/42'
+            ? bug('ABIERTO', null)
+            : path === '/api/bugs/42/history'
+              ? history
+              : path === '/api/users'
+                ? [developer, inactiveUser]
+                : [];
+      return Promise.resolve(new Response(JSON.stringify(response), { status: 200 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: '#42 Error de perfil' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) => String(input) === '/api/users')).toBe(true);
+    });
+    await user.click(screen.getByRole('tab', { name: 'Historial' }));
+
+    expect(await screen.findByText('Carlos Inactivo')).toBeInTheDocument();
+    expect(screen.getAllByText('Ana Dev').length).toBeGreaterThan(1);
   });
 });

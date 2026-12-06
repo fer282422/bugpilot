@@ -291,7 +291,7 @@ export function BugDetailPage() {
   const [historyError, setHistoryError] = useState('');
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState('comments');
-  const [activeUsers, setActiveUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [usersError, setUsersError] = useState('');
   const [selectedAssignee, setSelectedAssignee] = useState('');
   const [assigning, setAssigning] = useState(false);
@@ -365,13 +365,13 @@ export function BugDetailPage() {
   }, [activeTab, historyLoaded, loadHistory]);
 
   useEffect(() => {
-    if (!bug || user?.role !== 'ADMIN' || bug.status === 'CERRADO') return;
+    if (!bug) return;
     let current = true;
     setUsersError('');
     api
-      .listUsers(true)
+      .listUsers()
       .then((users) => {
-        if (current) setActiveUsers(users);
+        if (current) setUsers(users);
       })
       .catch((error: unknown) => {
         if (current) setUsersError(errorMessage(error));
@@ -379,7 +379,7 @@ export function BugDetailPage() {
     return () => {
       current = false;
     };
-  }, [bug, user?.role]);
+  }, [bug]);
 
   useEffect(() => {
     setSelectedAssignee(String(bug?.assignee?.id ?? ''));
@@ -597,7 +597,9 @@ export function BugDetailPage() {
   const commentClosedNotice = bug.status === 'CERRADO';
   const assignOptions = [
     { value: '', label: 'Sin asignar' },
-    ...activeUsers.map((item) => ({ value: String(item.id), label: item.name })),
+    ...users
+      .filter((item) => item.active)
+      .map((item) => ({ value: String(item.id), label: item.name })),
   ];
 
   return (
@@ -696,8 +698,8 @@ export function BugDetailPage() {
                   onRetry={() => {
                     setUsersError('');
                     api
-                      .listUsers(true)
-                      .then(setActiveUsers)
+                      .listUsers()
+                      .then(setUsers)
                       .catch((error: unknown) => setUsersError(errorMessage(error)));
                   }}
                 />
@@ -819,7 +821,7 @@ export function BugDetailPage() {
           ) : historyLoading ? (
             <Spinner label="Cargando historial…" />
           ) : (
-            <HistoryList history={history} users={activeUsers} />
+            <HistoryList history={history} users={users} />
           )}
         </TabPanel>
       </Card>
