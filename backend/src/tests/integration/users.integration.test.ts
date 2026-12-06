@@ -2,9 +2,10 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { app } from '../app';
-import { config } from '../config/env';
-import { prisma } from '../config/prisma';
+import { app } from '../../app';
+import { config } from '../../config/env';
+import { prisma } from '../../config/prisma';
+import { makeBug } from '../fixtures';
 
 let adminId: number;
 let developerId: number;
@@ -91,6 +92,7 @@ describe('POST /api/users', () => {
 
 describe('PATCH /api/users/:id', () => {
   it('updates public data and deactivates without deleting or changing assignments', async () => {
+    const assignedBug = await makeBug(adminId, { assigneeId: developerId });
     const response = await asAdmin()
       .patch(`/api/users/${developerId}`)
       .send({ name: 'Developer Updated', active: false })
@@ -99,6 +101,9 @@ describe('PATCH /api/users/:id', () => {
     expect(response.body.passwordHash).toBeUndefined();
     await asAdmin().get('/api/users?active=true').expect(200).then((result) => {
       expect(result.body.some((user: { id: number }) => user.id === developerId)).toBe(false);
+    });
+    expect(await prisma.bug.findUnique({ where: { id: assignedBug.id } })).toMatchObject({
+      assigneeId: developerId,
     });
   });
 

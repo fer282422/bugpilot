@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { app } from '../app';
-import { prisma } from '../config/prisma';
-import { makeBug, makeUser, resetDatabase, tokenFor } from './fixtures';
+import { app } from '../../app';
+import { prisma } from '../../config/prisma';
+import { makeBug, makeUser, resetDatabase, tokenFor } from '../fixtures';
 
 let adminId: number;
 let developerId: number;

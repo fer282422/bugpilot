@@ -2,9 +2,9 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { app } from '../app';
-import { config } from '../config/env';
-import { prisma } from '../config/prisma';
+import { app } from '../../app';
+import { config } from '../../config/env';
+import { prisma } from '../../config/prisma';
 
 let adminId: number;
 let developerId: number;

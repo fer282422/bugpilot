@@ -37,7 +37,7 @@ export const updateBugSchema = z
   .refine((body) => Object.keys(body).length > 0, 'Debe enviar al menos un campo');
 
 export const assignBugSchema = z
-  .object({ assigneeId: z.coerce.number().int().positive().nullable() })
+  .object({ assigneeId: z.number().int().positive().nullable() })
   .strict();
 
 export const changeStatusSchema = z

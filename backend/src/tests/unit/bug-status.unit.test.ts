@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUG_STATUS, type BugStatus } from '../constants';
-import { getTransition, isValidTransition } from '../modules/bugs/bug-status';
+import { BUG_STATUS, type BugStatus } from '../../constants';
+import { getTransition, isValidTransition } from '../../modules/bugs/bug-status';
 
 const expected: Record<string, boolean> = {
   'ABIERTO:EN_PROGRESO': true,

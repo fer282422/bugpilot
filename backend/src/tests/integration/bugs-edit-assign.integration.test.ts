@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { app } from '../app';
-import { prisma } from '../config/prisma';
-import { makeBug, makeUser, resetDatabase, tokenFor } from './fixtures';
+import { app } from '../../app';
+import { prisma } from '../../config/prisma';
+import { makeBug, makeUser, resetDatabase, tokenFor } from '../fixtures';
 
 let admin: Awaited<ReturnType<typeof makeUser>>;
 let reporter: Awaited<ReturnType<typeof makeUser>>;
@@ -91,6 +91,7 @@ describe('PATCH /api/bugs/:id/assign', () => {
     const bug = await makeBug(reporter.id);
     expect((await withToken(otherToken).patch(`/api/bugs/${bug.id}/assign`).send({}).expect(403)).body.error.code).toBe('FORBIDDEN');
     expect((await withToken(adminToken).patch(`/api/bugs/${bug.id}/assign`).send({}).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
+    expect((await withToken(adminToken).patch(`/api/bugs/${bug.id}/assign`).send({ assigneeId: String(otherDev.id) }).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
     expect((await withToken(adminToken).patch(`/api/bugs/${bug.id}/assign`).send({ assigneeId: 9999 }).expect(404)).body.error.code).toBe('NOT_FOUND');
     expect((await withToken(adminToken).patch(`/api/bugs/${bug.id}/assign`).send({ assigneeId: inactive.id }).expect(409)).body.error.code).toBe('ASSIGNEE_INACTIVE');
     const inProgress = await makeBug(reporter.id, { status: 'EN_PROGRESO', assigneeId: reporter.id });
