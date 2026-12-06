@@ -7,6 +7,8 @@ import { authRouter } from './modules/auth/auth.routes';
 import { usersRouter } from './modules/users/users.routes';
 import { bugsRouter } from './modules/bugs/bugs.routes';
 import { commentsRouter } from './modules/comments/comments.routes';
+import { historyRouter } from './modules/history/history.routes';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -19,6 +21,8 @@ app.use('/api/auth', authRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/bugs', bugsRouter);
 app.use('/api/bugs', commentsRouter);
+app.use('/api/bugs', historyRouter);
+app.use('/api/dashboard', dashboardRouter);
 app.use('/api/docs', express.static(path.resolve(process.cwd(), 'src/docs')));
 app.use('/api', notFoundHandler);
 app.use(errorHandler);
