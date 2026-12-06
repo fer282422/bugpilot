@@ -52,8 +52,8 @@ Salvo que el escenario diga otra cosa, se asume:
 | AC-02.1 | **Dado** que Admin está autenticado, **cuando** envía `POST /users` con `name`, `email` nuevo, `password` de ≥ 8 caracteres y `role: DEVELOPER`, **entonces** recibe 201 con el usuario creado (`active: true`, sin `passwordHash`), la contraseña queda guardada como hash bcrypt y el nuevo usuario puede iniciar sesión. | API |
 | AC-02.2 | **Dado** que ya existe un usuario con email `dev1@…`, **cuando** Admin crea otro usuario con ese email (en mayúsculas o minúsculas), **entonces** recibe error `EMAIL_IN_USE` (409). | API |
 | AC-02.3 | **Dado** que Admin crea un usuario con contraseña de 7 caracteres, o con `role` distinto de `ADMIN`/`DEVELOPER`, o sin `name`, **entonces** recibe error `VALIDATION_ERROR` (400) con `details` del campo y no se crea el usuario. | API |
-| AC-02.4 | **Dado** que Dev1 está activo, **cuando** Admin envía `PATCH /users/:id` con `{ active: false }`, **entonces** recibe 200, Dev1 ya no puede iniciar sesión (`USER_INACTIVE`, 403), su token vigente deja de funcionar (`UNAUTHORIZED`, 401) y no aparece en `GET /users?active=true`; **cuando** Admin lo reactiva, Dev1 vuelve a poder iniciar sesión. | API |
-| AC-02.5 | **Dado** que Admin cambia el rol de Dev1 a `ADMIN` con `PATCH /users/:id`, **cuando** Dev1 vuelve a iniciar sesión, **entonces** su token y `/auth/me` reflejan el rol `ADMIN`; **y dado** un `:id` inexistente, recibe `NOT_FOUND` (404); **y (propuesta)** cuando Admin intenta desactivarse o cambiarse a `DEVELOPER` a sí mismo, recibe `SELF_MODIFICATION` (409) y no cambia nada. | API |
+| AC-02.4 | **Dado** que Dev1 está activo y tiene un bug asignado, **cuando** Admin envía `PATCH /users/:id` con `{ active: false }`, **entonces** recibe 200, Dev1 ya no puede iniciar sesión (`USER_INACTIVE`, 403), su token vigente deja de funcionar (`UNAUTHORIZED`, 401), no aparece en `GET /users?active=true` y el bug conserva su asignación; **cuando** Admin lo reactiva, Dev1 vuelve a poder iniciar sesión. | API |
+| AC-02.5 | **Dado** que Admin cambia el rol de Dev1 a `ADMIN` con `PATCH /users/:id`, **cuando** Dev1 vuelve a iniciar sesión, **entonces** su token y `/auth/me` reflejan el rol `ADMIN`; **y dado** un `:id` inexistente, recibe `NOT_FOUND` (404); **y cuando** Admin intenta desactivarse o cambiarse a `DEVELOPER` a sí mismo, recibe `SELF_MODIFICATION` (409) y no cambia nada. | API |
 | AC-02.6 | **Dado** que Dev1 está autenticado, **cuando** llama a `POST /users` o `PATCH /users/:id`, **entonces** recibe `FORBIDDEN` (403); **y cuando** llama a `GET /users`, recibe 200 con la lista de usuarios sin `passwordHash`. | API |
 
 ---
@@ -138,6 +138,7 @@ Salvo que el escenario diga otra cosa, se asume:
 | AC-07.4 | **Dado** cualquier bug no cerrado, **cuando** Admin cambia `priority` de `MEDIA` a `CRITICA` y `description` en la misma petición, **entonces** recibe 200 y se crean **dos** registros de historial (`priority: MEDIA → CRITICA` y `description: … → …`); si un campo enviado tiene el mismo valor que antes, no genera registro. | API |
 | AC-07.5 | **Dado** un bug `CERRADO`, **cuando** Admin (o su reporter) intenta editarlo, **entonces** recibe `BUG_CLOSED` (409). | API |
 | AC-07.6 | **Dado** un body vacío `{}` o un `title` de 3 caracteres, **cuando** el reporter envía `PATCH /bugs/:id`, **entonces** recibe `VALIDATION_ERROR` (400) y el bug no cambia. | API |
+| AC-07.7 | **Dado** un bug con pasos de reproducción, **cuando** ADMIN o su reporter cambia o borra `stepsToReproduce`, **entonces** se crea un registro `stepsToReproduce` en el historial con los valores anterior y nuevo (o `null` al borrar), dentro de la transacción de actualización. | API |
 
 ---
 
@@ -150,13 +151,11 @@ Salvo que el escenario diga otra cosa, se asume:
 | ID | Escenario | Nivel |
 |---|---|---|
 | AC-08.1 | **Dado** un bug `ABIERTO` sin asignado, **cuando** Admin envía `PATCH /bugs/:id/assign` con `{ assigneeId: <Dev1> }`, **entonces** recibe 200, el bug queda asignado a Dev1 y se crea historial `assigneeId: null → <Dev1>`. | API |
-| AC-08.2 | **Dado** un bug `ABIERTO` asignado a Dev1, **cuando** Admin lo reasigna a Dev2, **entonces** se crea historial `assigneeId: <Dev1> → <Dev2>`; **y cuando** envía `{ assigneeId: null }`, el bug queda sin asignado con historial `<Dev2> → null`; **y (propuesta)** dado un bug `EN_PROGRESO` o `RESUELTO`, desasignarlo devuelve `ASSIGNEE_REQUIRED` (409) y el asignado no cambia (reasignar a otro usuario activo sí se permite). | API |
+| AC-08.2 | **Dado** un bug `ABIERTO` asignado a Dev1, **cuando** Admin lo reasigna a Dev2, **entonces** se crea historial `assigneeId: <Dev1> → <Dev2>`; **y cuando** envía `{ assigneeId: null }`, el bug queda sin asignado con historial `<Dev2> → null`; **y dado** un bug `EN_PROGRESO` o `RESUELTO`, desasignarlo devuelve `ASSIGNEE_REQUIRED` (409) y el asignado no cambia (reasignar a otro usuario activo sí se permite). | API |
 | AC-08.3 | **Dado** que Dev1 está autenticado, **cuando** intenta asignar cualquier bug (incluso a sí mismo), **entonces** recibe `FORBIDDEN` (403). | API |
 | AC-08.4 | **Dado** DevInactivo, **cuando** Admin intenta asignarle un bug, **entonces** recibe `ASSIGNEE_INACTIVE` (409) y el asignado no cambia; **y dado** un `assigneeId` inexistente, recibe `NOT_FOUND` (404); **y dado** un bug `CERRADO`, cualquier asignación devuelve `BUG_CLOSED` (409). | API |
 | AC-08.5 | **Dado** un bug asignado a Dev1, **cuando** Admin lo asigna de nuevo a Dev1, **entonces** recibe 200 y **no** se crea registro de historial. | API |
 | AC-08.6 | **Dado** que Admin abre el selector "Asignar" en el detalle, **entonces** solo aparecen usuarios activos (`GET /users?active=true`); al confirmar, el nombre del asignado se actualiza sin recargar la página. | UI |
-
-> **Pendiente de decisión:** la regla "desasignar solo si el bug está `ABIERTO`" (AC-08.2, parte marcada como propuesta) viene de `api.md` y aún no está en RN-01..RN-14. Ver `business-rules.md` §7.
 
 ---
 
@@ -174,6 +173,7 @@ Salvo que el escenario diga otra cosa, se asume:
 | AC-09.4 | **Dado** un bug `EN_PROGRESO` asignado a Dev1, **cuando** Dev2 intenta pasarlo a `RESUELTO`, **entonces** recibe `FORBIDDEN` (403). | API |
 | AC-09.5 | **Dado** un bug `ABIERTO` asignado a Dev1, **cuando** Admin o Dev1 intentan pasarlo directamente a `RESUELTO` (o a `ABIERTO`, mismo estado), **entonces** reciben `INVALID_TRANSITION` (409) con `details: { from: "ABIERTO", to: "RESUELTO" }`. Cada transición inválida de la tabla §4.1 tiene una prueba unitaria. | API / UNIT |
 | AC-09.6 | **Dado** un `status` fuera del catálogo (`"TERMINADO"`) o un `comment` de más de 2000 caracteres, **cuando** se envía `PATCH /bugs/:id/status`, **entonces** recibe `VALIDATION_ERROR` (400). | API |
+| AC-09.7 | **Dado** que una petición coincide con más de un error de negocio, **cuando** se cambia el estado, **entonces** el service responde el primero en este orden: bug inexistente (404), transición inválida (409), asignado requerido (409), permiso insuficiente (403) y motivo de cierre requerido (400). | API |
 
 ---
 
@@ -270,11 +270,11 @@ Salvo que el escenario diga otra cosa, se asume:
 | RN-03 | AC-04.1, AC-04.2 |
 | RN-04 | AC-04.3, AC-04.5, AC-07.6 |
 | RN-05 | AC-04.4, AC-05.2, AC-05.5, AC-09.6, AC-13.1 |
-| RN-06 | AC-09.1, AC-09.2, AC-09.3, AC-09.5, AC-10.1, AC-10.2, AC-10.4, AC-10.5 |
+| RN-06 | AC-09.1, AC-09.2, AC-09.3, AC-09.5, AC-09.7, AC-10.1, AC-10.2, AC-10.4, AC-10.5 |
 | RN-07 | AC-08.1, AC-08.3, AC-09.2, AC-09.4, AC-10.3 |
 | RN-08 | AC-07.1, AC-07.2, AC-07.3, AC-07.4, AC-06.3 |
 | RN-09 | AC-07.5, AC-08.4, AC-11.3, AC-06.5 |
-| RN-10 | AC-07.1, AC-07.4, AC-08.1, AC-08.2, AC-08.5, AC-09.2, AC-12.1 – AC-12.4 |
+| RN-10 | AC-07.1, AC-07.4, AC-07.7, AC-08.1, AC-08.2, AC-08.5, AC-09.2, AC-12.1 – AC-12.4 |
 | RN-11 | AC-09.3, AC-10.2, AC-11.1, AC-11.2, AC-11.5 |
 | RN-12 | AC-10.1, AC-10.2, AC-10.4 |
 | RN-13 | AC-01.1, AC-01.2, AC-02.1, AC-02.3, AC-03.2 |

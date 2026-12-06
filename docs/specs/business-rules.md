@@ -2,7 +2,7 @@
 
 > **Estado:** borrador del agente `product-owner` para aprobación del director del proyecto.
 > **Issue:** #2 · **Milestone:** M1 Specs
-> **Fuente de verdad:** la tabla RN-01..RN-14 de `PLAN.md` §5.1. Este documento **no cambia el significado ni la numeración** de esas reglas; solo las amplía con justificación, errores y puntos de aplicación. Todo lo que va más allá del texto aprobado está marcado como **(propuesta)** y queda pendiente de decisión del director (ver §7).
+> **Fuente de verdad:** la tabla RN-01..RN-14 de `PLAN.md` §5.1. Este documento **no cambia el significado ni la numeración** de esas reglas; solo las amplía con justificación, errores y puntos de aplicación. Las ampliaciones aún pendientes están marcadas como **(propuesta)**; las decisiones aprobadas por el director se resumen en §7.
 > **Dónde se implementan:** en los *services* del backend (`backend/src/modules/*/…service.ts`) y en los middlewares `auth` / `requireRole` / `validate`. Nunca solo en el front (el front puede ocultar botones, pero el backend siempre valida).
 
 ---
@@ -20,7 +20,7 @@
 | RN-07 | Solo ADMIN asigna/reasigna. Un DEVELOPER solo cambia el estado de bugs **asignados a él**. |
 | RN-08 | DEVELOPER edita título/descripción/pasos solo de bugs que **él reportó**; ADMIN edita cualquiera. Solo ADMIN cambia prioridad. |
 | RN-09 | Un bug `CERRADO` no se puede editar ni comentar hasta reabrirlo. |
-| RN-10 | Todo cambio de estado, prioridad, asignado, título o descripción crea un registro en el historial (campo, valor anterior, valor nuevo, usuario, fecha). El historial es **inmutable** (no hay endpoint para editarlo/borrarlo). |
+| RN-10 | Todo cambio de estado, prioridad, asignado, título, descripción o pasos para reproducir crea un registro en el historial (campo, valor anterior, valor nuevo, usuario, fecha). El historial es **inmutable** (no hay endpoint para editarlo/borrarlo). |
 | RN-11 | Comentarios: 1–2000 caracteres, inmutables. |
 | RN-12 | `closedAt` se fija al cerrar y se limpia al reabrir. |
 | RN-13 | Contraseñas: mínimo 8 caracteres, guardadas con bcrypt. JWT expira en 8 h. |
@@ -47,10 +47,10 @@ Formato único (RN-14):
 | `NOT_FOUND` | 404 | Bug o usuario inexistente (incluye `assigneeId` que no existe) o ruta inexistente. | "Bug no encontrado" / "Usuario no encontrado" |
 | `EMAIL_IN_USE` | 409 | Crear usuario con un email ya registrado. | "El email ya está registrado" |
 | `INVALID_TRANSITION` | 409 | Transición de estado no incluida en la tabla de RN-06 (incluye "mismo estado"). | "No se puede pasar de X a Y" |
-| `ASSIGNEE_REQUIRED` | 409 | `ABIERTO → EN_PROGRESO` en un bug sin asignado; o **(propuesta)** desasignar un bug que no está `ABIERTO`. | "El bug debe estar asignado" |
+| `ASSIGNEE_REQUIRED` | 409 | `ABIERTO → EN_PROGRESO` en un bug sin asignado; o desasignar un bug que no está `ABIERTO`. | "El bug debe estar asignado" |
 | `ASSIGNEE_INACTIVE` | 409 | Asignar un bug a un usuario desactivado (RN-02). | "No se puede asignar a un usuario desactivado" |
 | `BUG_CLOSED` | 409 | Editar, comentar o asignar un bug `CERRADO` (RN-09). | "El bug está cerrado; reábrelo para modificarlo" |
-| `SELF_MODIFICATION` **(propuesta)** | 409 | Un ADMIN intenta desactivarse o quitarse el rol ADMIN a sí mismo. | "No puedes desactivarte ni quitarte el rol de administrador" |
+| `SELF_MODIFICATION` | 409 | Un ADMIN intenta desactivarse o quitarse el rol ADMIN a sí mismo. | "No puedes desactivarte ni quitarte el rol de administrador" |
 | `INTERNAL_ERROR` | 500 | Error no controlado. No expone stack traces. | "Error interno del servidor" |
 
 ### 2.1 Orden de evaluación de errores
@@ -66,7 +66,7 @@ Para que pruebas e implementación coincidan, cada endpoint evalúa en este orde
 
 **Excepción en `PATCH /bugs/:id/status`** (orden de `api.md`): 404 → 409 `INVALID_TRANSITION` → 409 `ASSIGNEE_REQUIRED` → 403 `FORBIDDEN` → 400 `COMMENT_REQUIRED`. Los 409 se evalúan **antes** que el 403 por propiedad para cumplir el ejemplo aprobado en PLAN.md §5.6 ("un dev intenta pasar a `EN_PROGRESO` un bug `ABIERTO` sin asignado → 409 *El bug debe estar asignado*"), y `COMMENT_REQUIRED` va al final. Ver §4.3.
 
-**Orden en `PATCH /bugs/:id/assign`** (`api.md`): bug existe (404) → bug `CERRADO` (409 `BUG_CLOSED`) → si `assigneeId` no es `null`: usuario existe (404) y activo (409 `ASSIGNEE_INACTIVE`) → si es `null` y el bug no está `ABIERTO`: 409 `ASSIGNEE_REQUIRED` **(propuesta)**.
+**Orden en `PATCH /bugs/:id/assign`** (`api.md`): bug existe (404) → bug `CERRADO` (409 `BUG_CLOSED`) → si `assigneeId` no es `null`: usuario existe (404) y activo (409 `ASSIGNEE_INACTIVE`) → si es `null` y el bug no está `ABIERTO`: 409 `ASSIGNEE_REQUIRED`.
 
 ---
 
@@ -78,9 +78,9 @@ Para que pruebas e implementación coincidan, cada endpoint evalúa en este orde
 |---|---|
 | Descripción | Existen exactamente dos roles: `ADMIN` y `DEVELOPER` (constantes compartidas). Solo un ADMIN puede crear usuarios, cambiar el rol de un usuario y activarlo/desactivarlo. Al crear un usuario se indica `name`, `email`, `password` y `role`; queda `active = true`. |
 | Justificación | Separar la administración del equipo del trabajo diario; evita que cualquiera se auto-otorgue privilegios. |
-| Error si se viola | DEVELOPER llama a `POST /users` o `PATCH /users/:id` → **403 `FORBIDDEN`**. Rol fuera de `ADMIN`/`DEVELOPER` → **400 `VALIDATION_ERROR`**. Usuario inexistente → **404 `NOT_FOUND`**. Email duplicado → **409 `EMAIL_IN_USE`**. **(propuesta)** ADMIN que se desactiva o se quita el rol ADMIN a sí mismo → **409 `SELF_MODIFICATION`**. |
+| Error si se viola | DEVELOPER llama a `POST /users` o `PATCH /users/:id` → **403 `FORBIDDEN`**. Rol fuera de `ADMIN`/`DEVELOPER` → **400 `VALIDATION_ERROR`**. Usuario inexistente → **404 `NOT_FOUND`**. Email duplicado → **409 `EMAIL_IN_USE`**. ADMIN que se desactiva o se quita el rol ADMIN a sí mismo → **409 `SELF_MODIFICATION`**. |
 | Dónde se aplica | `POST /api/users`, `PATCH /api/users/:id` (middleware `requireRole('ADMIN')` + `users.service`). `GET /api/users` es accesible a cualquier autenticado y **nunca** devuelve `passwordHash`. |
-| Detalles | Email con formato válido, único y comparado sin distinguir mayúsculas (se guarda en minúsculas). `name` obligatorio, no vacío. `PATCH /users/:id` solo permite `name`, `role` y `active` (email y contraseña no se cambian en el MVP). Los usuarios **no se borran**, se desactivan (integridad del historial). **(propuesta, alineada con `api.md`)** Un ADMIN no puede desactivarse ni quitarse el rol ADMIN a sí mismo (evita quedarse sin administradores) → 409 `SELF_MODIFICATION`. |
+| Detalles | Email con formato válido, único y comparado sin distinguir mayúsculas (se guarda en minúsculas). `name` obligatorio, no vacío. `PATCH /users/:id` solo permite `name`, `role` y `active` (email y contraseña no se cambian en el MVP). Los usuarios **no se borran**, se desactivan (integridad del historial). Un ADMIN no puede desactivarse ni quitarse el rol ADMIN a sí mismo (evita quedarse sin administradores) → 409 `SELF_MODIFICATION`. |
 
 ### RN-02 — Usuarios desactivados
 
@@ -138,9 +138,9 @@ Para que pruebas e implementación coincidan, cada endpoint evalúa en este orde
 |---|---|
 | Descripción | Solo un ADMIN asigna, reasigna o desasigna (`assigneeId = null`). Un DEVELOPER solo puede cambiar el estado de bugs cuyo `assigneeId` es él mismo (y solo en las transiciones no reservadas a ADMIN). |
 | Justificación | El líder controla la carga de trabajo; un dev no puede mover bugs ajenos. |
-| Error si se viola | DEVELOPER en `PATCH /bugs/:id/assign` → **403 `FORBIDDEN`**. DEVELOPER cambia estado de un bug no asignado a él → **403 `FORBIDDEN`** (salvo los 409 de la excepción §2.1). Asignado inexistente → **404 `NOT_FOUND`**. Asignado desactivado → **409 `ASSIGNEE_INACTIVE`**. Bug cerrado → **409 `BUG_CLOSED`**. **(propuesta)** Desasignar un bug que no está `ABIERTO` → **409 `ASSIGNEE_REQUIRED`**. |
+| Error si se viola | DEVELOPER en `PATCH /bugs/:id/assign` → **403 `FORBIDDEN`**. DEVELOPER cambia estado de un bug no asignado a él → **403 `FORBIDDEN`** (salvo los 409 de la excepción §2.1). Asignado inexistente → **404 `NOT_FOUND`**. Asignado desactivado → **409 `ASSIGNEE_INACTIVE`**. Bug cerrado → **409 `BUG_CLOSED`**. Desasignar un bug que no está `ABIERTO` → **409 `ASSIGNEE_REQUIRED`**. |
 | Dónde se aplica | `PATCH /api/bugs/:id/assign` (`requireRole('ADMIN')` + `bugs.service.assign`) y `PATCH /api/bugs/:id/status` (`bugs.service.changeStatus`). |
-| Detalles | Se puede asignar a cualquier usuario **activo**, sea ADMIN o DEVELOPER. Asignar al mismo usuario que ya está asignado es una operación sin cambios: responde 200 y **no** crea historial. Un ADMIN puede cambiar el estado de cualquier bug. **(propuesta, alineada con `api.md`)** Desasignar (`assigneeId: null`) solo se permite si el bug está `ABIERTO`; en `EN_PROGRESO` o `RESUELTO` (un bug en curso o resuelto siempre tiene responsable) → 409 `ASSIGNEE_REQUIRED`. |
+| Detalles | Se puede asignar a cualquier usuario **activo**, sea ADMIN o DEVELOPER. Asignar al mismo usuario que ya está asignado es una operación sin cambios: responde 200 y **no** crea historial. Un ADMIN puede cambiar el estado de cualquier bug. Desasignar (`assigneeId: null`) solo se permite si el bug está `ABIERTO`; en `EN_PROGRESO` o `RESUELTO` (un bug en curso o resuelto siempre tiene responsable) → 409 `ASSIGNEE_REQUIRED`. |
 
 ### RN-08 — Edición de bugs
 
@@ -166,11 +166,11 @@ Para que pruebas e implementación coincidan, cada endpoint evalúa en este orde
 
 | Aspecto | Detalle |
 |---|---|
-| Descripción | Cada cambio de `status`, `priority`, `assigneeId`, `title` o `description` crea **un registro por campo** en `BugHistory`: `bugId`, `userId` (quien hizo el cambio), `field`, `oldValue`, `newValue`, `createdAt`. |
+| Descripción | Cada cambio de `status`, `priority`, `assigneeId`, `title`, `description` o `stepsToReproduce` crea **un registro por campo** en `BugHistory`: `bugId`, `userId` (quien hizo el cambio), `field`, `oldValue`, `newValue`, `createdAt`. |
 | Justificación | Auditoría: saber quién cambió qué y cuándo. |
 | Error si se viola | No aplica error al cliente: no existen endpoints `PUT/PATCH/DELETE` de historial (cualquier ruta inexistente → 404). Si falla la escritura del historial, falla toda la operación (transacción). |
 | Dónde se aplica | Services de `PATCH /bugs/:id`, `PATCH /bugs/:id/assign`, `PATCH /bugs/:id/status`, siempre en **una transacción Prisma** junto con el cambio. Lectura: `GET /api/bugs/:id/history` (orden cronológico ascendente). |
-| Detalles | Valores como texto; `null` cuando no hay valor (p. ej. `assigneeId: null → 3` al asignar por primera vez). Para `assigneeId` se guarda el id; la API de historial puede resolver el nombre para mostrarlo. No se registran: la creación del bug, los comentarios, los cambios de `closedAt` ni los de `stepsToReproduce` (no están en la lista de RN-10; ver decisión pendiente §7). Si un `PATCH` no cambia ningún valor, no se crea registro. |
+| Detalles | Valores como texto; `null` cuando no hay valor (p. ej. `assigneeId: null → 3` al asignar por primera vez). Para `assigneeId` se guarda el id; para `stepsToReproduce`, el texto anterior y nuevo o `null`. La API de historial puede resolver el nombre del asignado a partir de `GET /users`. No se registran la creación del bug, los comentarios ni los cambios de `closedAt`. Si un `PATCH` no cambia ningún valor, no se crea registro. |
 
 ### RN-11 — Comentarios
 
@@ -282,13 +282,13 @@ Leyenda: **Sí** = permitido · **No** = 403 · **Propio** = solo si se cumple l
 | Ver usuario actual | `GET /auth/me` | Sí | Sí | RN-13 |
 | Listar usuarios (campos públicos) | `GET /users` | Sí | Sí | RN-01 |
 | Crear usuario | `POST /users` | Sí | No | RN-01, RN-13 |
-| Cambiar nombre / rol / activar-desactivar usuario | `PATCH /users/:id` | Sí (no a sí mismo para desactivarse o quitarse ADMIN *(propuesta)*) | No | RN-01, RN-02 |
+| Cambiar nombre / rol / activar-desactivar usuario | `PATCH /users/:id` | Sí (no a sí mismo para desactivarse o quitarse ADMIN) | No | RN-01, RN-02 |
 | Crear bug | `POST /bugs` | Sí | Sí | RN-03, RN-04 |
 | Listar / buscar bugs | `GET /bugs` | Sí (todos) | Sí (todos) | RN-05 |
 | Ver detalle de bug | `GET /bugs/:id` | Sí | Sí | — |
 | Editar título / descripción / pasos | `PATCH /bugs/:id` | Sí (cualquiera, no cerrado) | Propio: si es el reporter y no está cerrado | RN-08, RN-09, RN-10 |
 | Cambiar prioridad | `PATCH /bugs/:id` | Sí (no cerrado) | No | RN-08, RN-09, RN-10 |
-| Asignar / reasignar / desasignar | `PATCH /bugs/:id/assign` | Sí (asignado activo, bug no cerrado; desasignar solo en `ABIERTO` *(propuesta)*) | No | RN-02, RN-07, RN-09, RN-10 |
+| Asignar / reasignar / desasignar | `PATCH /bugs/:id/assign` | Sí (asignado activo, bug no cerrado; desasignar solo en `ABIERTO`) | No | RN-02, RN-07, RN-09, RN-10 |
 | `ABIERTO → EN_PROGRESO` | `PATCH /bugs/:id/status` | Sí (con asignado) | Propio: si es el asignado | RN-06, RN-07 |
 | `EN_PROGRESO → RESUELTO` | `PATCH /bugs/:id/status` | Sí | Propio: si es el asignado | RN-06, RN-07 |
 | `RESUELTO → EN_PROGRESO` | `PATCH /bugs/:id/status` | Sí | Propio: si es el asignado | RN-06, RN-07 |
@@ -319,10 +319,10 @@ Estas reglas detallan comportamientos de PLAN.md §5.3 que no están en RN-01..R
 
 ---
 
-## 7. Decisiones pendientes del director
+## 7. Decisiones del director aplicadas
 
-1. **Orden 409 vs 403 en cambio de estado:** se adoptó el orden de `api.md` (404 → `INVALID_TRANSITION` → `ASSIGNEE_REQUIRED` → 403 → `COMMENT_REQUIRED`) para respetar el ejemplo de PLAN.md §5.6. ¿Aprobado?
-2. **`stepsToReproduce` en el historial:** RN-10 no lo incluye (se puede editar, pero no queda rastro). ¿Se mantiene así o se agrega?
-3. **Desasignar solo en `ABIERTO`** (409 `ASSIGNEE_REQUIRED`) y **auto-protección del ADMIN** (409 `SELF_MODIFICATION`): reglas de `api.md` que no están en RN-01..RN-14; quedan como propuesta hasta tu aprobación.
-4. **Revocación inmediata de tokens** de usuarios desactivados (401 `UNAUTHORIZED` en el middleware): `api.md` lo define; implica una consulta a BD por petición.
-5. **Definición de "críticos abiertos" y "asignados a mí"** del dashboard (RD-05) y parámetros de paginación (RD-01..RD-03).
+1. `PATCH /bugs/:id/status` evalúa 404 → `INVALID_TRANSITION` → `ASSIGNEE_REQUIRED` → 403 → `COMMENT_REQUIRED`.
+2. RN-10 incluye cambios reales en `stepsToReproduce`.
+3. Un ADMIN no puede desactivarse ni quitarse el rol ADMIN; desasignar solo se permite en `ABIERTO`.
+4. La autenticación relee el usuario activo en la base de datos en cada petición; desactivar no desasigna bugs.
+5. `GET /bugs` usa `pageSize` por defecto 10, máximo 100 y solo acepta los cuatro valores de `sort` definidos en `api.md`.

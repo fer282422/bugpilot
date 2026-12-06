@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int         @id @default(autoincrement())
+  name           String
+  email          String      @unique
+  passwordHash   String
+  role           String      @default("DEVELOPER")
+  active         Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  reportedBugs   Bug[]       @relation("BugReporter")
+  assignedBugs   Bug[]       @relation("BugAssignee")
+  comments       Comment[]
+  historyEntries BugHistory[]
+
+  @@index([active])
+}
+
+model Bug {
+  id               Int         @id @default(autoincrement())
+  title            String
+  description      String
+  stepsToReproduce String?
+  status           String      @default("ABIERTO")
+  priority         String
+  reporterId       Int
+  assigneeId       Int?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  closedAt         DateTime?
+  reporter         User        @relation("BugReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  assignee         User?       @relation("BugAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  comments         Comment[]
+  history          BugHistory[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([assigneeId])
+  @@index([reporterId])
+  @@index([createdAt])
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  bugId     Int
+  authorId  Int
+  body      String
+  createdAt DateTime @default(now())
+  bug       Bug      @relation(fields: [bugId], references: [id], onDelete: Restrict)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([bugId, createdAt])
+}
+
+model BugHistory {
+  id        Int      @id @default(autoincrement())
+  bugId     Int
+  userId    Int
+  field     String
+  oldValue  String?
+  newValue  String?
+  createdAt DateTime @default(now())
+  bug       Bug      @relation(fields: [bugId], references: [id], onDelete: Restrict)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([bugId, createdAt])
+}

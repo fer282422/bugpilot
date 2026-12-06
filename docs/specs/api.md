@@ -247,7 +247,7 @@ Los filtros se combinan con AND. Una página fuera de rango devuelve `data: []` 
 | `priority` | enum prioridad | Opcional. **Solo ADMIN**. |
 
 - **Orden de verificación:** 1) existe (404) → 2) permisos: DEVELOPER que no es el reportero, o DEVELOPER que envía `priority` → 403 → 3) bug `CERRADO` → 409 `BUG_CLOSED`.
-- **Efectos:** transacción que actualiza el bug e inserta una entrada de historial por cada campo **realmente cambiado** entre `title`, `description`, `priority` (RN-10). `stepsToReproduce` no genera historial (RN-10 no lo incluye).
+- **Efectos:** transacción que actualiza el bug e inserta una entrada de historial por cada campo **realmente cambiado** entre `title`, `description`, `priority` y `stepsToReproduce` (RN-10).
 - **200:** **BugDetail**.
 - **Errores:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 BUG_CLOSED`.
 

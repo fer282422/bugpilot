@@ -308,7 +308,7 @@ paths:
       summary: Editar título, descripción, pasos o prioridad (RN-08)
       description: |
         DEVELOPER solo edita bugs que reportó y no puede cambiar la prioridad; ADMIN edita cualquiera.
-        Un bug CERRADO no se puede editar (RN-09). Cambios en title, description y priority generan historial (RN-10).
+        Un bug CERRADO no se puede editar (RN-09). Cambios en title, description, stepsToReproduce y priority generan historial (RN-10).
       operationId: updateBug
       parameters:
         - $ref: '#/components/parameters/BugId'
@@ -641,7 +641,7 @@ components:
       enum: [BAJA, MEDIA, ALTA, CRITICA]
     HistoryField:
       type: string
-      enum: [status, priority, assigneeId, title, description]
+      enum: [status, priority, assigneeId, title, description, stepsToReproduce]
 
     ErrorCode:
       type: string
