@@ -13,3 +13,11 @@ test-results/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+.env
+backend/.env
+backend/node_modules/
+backend/dist/
+backend/prisma/*.db
+backend/prisma/*.db-journal
+backend/coverage/
+backend/.npm-cache/

@@ -1,0 +1,18 @@
+import cors from 'cors';
+import express from 'express';
+import path from 'node:path';
+import { config } from './config/env';
+import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
+import { authRouter } from './modules/auth/auth.routes';
+
+export const app = express();
+app.disable('x-powered-by');
+app.use(cors({ origin: config.corsOrigin }));
+app.use(express.json());
+app.get('/api/health', (_req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+app.use('/api/auth', authRouter);
+app.use('/api/docs', express.static(path.resolve(process.cwd(), 'src/docs')));
+app.use('/api', notFoundHandler);
+app.use(errorHandler);
