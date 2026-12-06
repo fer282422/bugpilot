@@ -94,6 +94,7 @@ export function BugListPage() {
 
   useEffect(() => {
     let active = true;
+    let redirected = false;
     setLoading(true);
     setError('');
     const params = {
@@ -108,18 +109,35 @@ export function BugListPage() {
     api
       .listBugs(params)
       .then((result) => {
-        if (active) setBugs(result);
+        if (!active) return;
+        if (result.data.length === 0 && result.total > 0) {
+          const lastValidPage = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+          if (page > lastValidPage) {
+            redirected = true;
+            setSearchParams(
+              (current) => {
+                if (Number(current.get('page') ?? 1) !== page) return current;
+                const next = new URLSearchParams(current);
+                next.set('page', String(lastValidPage));
+                return next;
+              },
+              { replace: true },
+            );
+            return;
+          }
+        }
+        setBugs(result);
       })
       .catch((reason: unknown) => {
         if (active) setError(errorMessage(reason));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active && !redirected) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [assigneeId, page, priority, query, retryCount, sort, status]);
+  }, [assigneeId, page, priority, query, retryCount, setSearchParams, sort, status]);
 
   useEffect(() => {
     let active = true;
