@@ -53,6 +53,7 @@ describe('dashboard', () => {
     const criticalCard = screen.getByRole('link', { name: /Críticos abiertos/ });
     expect(openCard).toHaveTextContent('2');
     expect(criticalCard).toHaveTextContent('5');
+    expect(criticalCard).toHaveAttribute('href', '/bugs?priority=CRITICA');
     expect(
       screen.getByRole('img', {
         name: 'Bugs por estado: Abierto 2, En progreso 3, Resuelto 4, Cerrado 2',

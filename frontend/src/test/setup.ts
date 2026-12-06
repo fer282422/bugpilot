@@ -1,6 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { createElement, type ReactNode } from 'react';
+import { afterEach, vi } from 'vitest';
+
+vi.mock('recharts', async (importOriginal) => {
+  const recharts = await importOriginal<typeof import('recharts')>();
+  return {
+    ...recharts,
+    ResponsiveContainer: ({ children }: { children: ReactNode }) =>
+      createElement('div', { style: { width: 800, height: 320 } }, children),
+  };
+});
 
 const storageValues = new Map<string, string>();
 const storage: Storage = {

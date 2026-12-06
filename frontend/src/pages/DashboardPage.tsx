@@ -153,7 +153,7 @@ export function DashboardPage() {
           <p className="mt-2 text-3xl font-semibold">{summary.byStatus.ABIERTO}</p>
         </Link>
         <Link
-          to="/bugs?priority=CRITICA&status=ABIERTO"
+          to="/bugs?priority=CRITICA"
           className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <p className="text-sm font-medium text-gray-600">Críticos abiertos</p>
