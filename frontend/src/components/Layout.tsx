@@ -83,7 +83,7 @@ export function Layout() {
           )}
         </div>
       </header>
-      <main id="contenido" className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
+      <main id="contenido" tabIndex={-1} className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         <Outlet />
       </main>
     </div>

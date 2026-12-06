@@ -8,8 +8,9 @@ import {
   type ReactNode,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, TOKEN_KEY } from '../api/client';
+import { ApiError, api, TOKEN_KEY } from '../api/client';
 import type { LoginInput, User } from '../api/types';
+import { useToast } from './ToastContext';
 
 interface AuthContextValue {
   user: User | null;
@@ -24,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   useEffect(() => {
     let active = true;
@@ -34,9 +36,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((currentUser) => {
         if (active) setUser(currentUser);
       })
-      .catch(() => {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem('bugpilot.user');
+      .catch((reason: unknown) => {
+        if (reason instanceof ApiError && reason.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem('bugpilot.user');
+        } else if (reason instanceof ApiError && (reason.status === 0 || reason.status >= 500)) {
+          showToast(
+            'error',
+            'No se pudo validar tu sesión por un problema de conexión. Conservamos el token; recarga la página para intentarlo de nuevo.',
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -44,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     function onUnauthorized() {

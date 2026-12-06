@@ -84,4 +84,31 @@ describe('login', () => {
     expect(screen.getByText('La contraseña es obligatoria.')).toBeInTheDocument();
     await waitFor(() => expect(fetchMock).not.toHaveBeenCalled());
   });
+
+  it('conserva el token y muestra un aviso cuando falla la validacion por red', async () => {
+    localStorage.setItem('bugpilot.token', 'token-temporal');
+    window.history.replaceState({}, '', '/');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conservamos el token');
+    expect(localStorage.getItem('bugpilot.token')).toBe('token-temporal');
+  });
+
+  it('conserva el token y muestra un aviso cuando el servidor falla al validar', async () => {
+    localStorage.setItem('bugpilot.token', 'token-temporal');
+    window.history.replaceState({}, '', '/');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Fallo' } }), {
+          status: 503,
+        }),
+      ),
+    );
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conservamos el token');
+    expect(localStorage.getItem('bugpilot.token')).toBe('token-temporal');
+  });
 });
