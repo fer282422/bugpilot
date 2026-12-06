@@ -17,14 +17,16 @@ export async function listComments(bugId: number) {
 }
 
 export async function createComment(bugId: number, authorId: number, input: CreateCommentInput) {
-  const bug = await prisma.bug.findUnique({ where: { id: bugId }, select: { id: true, status: true } });
-  if (!bug) throw new AppError(404, 'NOT_FOUND', 'Bug no encontrado');
-  // RN-09, RN-11: cualquier usuario activo comenta bugs abiertos; los comentarios son inmutables.
-  if (bug.status === 'CERRADO') {
-    throw new AppError(409, 'BUG_CLOSED', 'El bug está cerrado; reábrelo para comentar');
-  }
-  return prisma.comment.create({
-    data: { bugId, authorId, body: input.body },
-    include: commentInclude,
+  return prisma.$transaction(async (tx) => {
+    const bug = await tx.bug.findUnique({ where: { id: bugId }, select: { id: true, status: true } });
+    if (!bug) throw new AppError(404, 'NOT_FOUND', 'Bug no encontrado');
+    // RN-09, RN-11: cualquier usuario activo comenta bugs abiertos; los comentarios son inmutables.
+    if (bug.status === 'CERRADO') {
+      throw new AppError(409, 'BUG_CLOSED', 'El bug está cerrado; reábrelo para comentar');
+    }
+    return tx.comment.create({
+      data: { bugId, authorId, body: input.body },
+      include: commentInclude,
+    });
   });
 }
