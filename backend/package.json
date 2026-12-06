@@ -10,7 +10,7 @@
     "test:coverage": "node scripts/reset-test-db.cjs && vitest run --configLoader runner --coverage",
     "lint": "eslint --ext .ts,.cjs src scripts prisma/seed.ts vitest.config.ts",
     "format": "prettier --write \"src/**/*.{ts,json}\" \"prisma/**/*.{prisma,ts}\" \"scripts/**/*.cjs\" \"*.{json,ts,cjs}\" README.md src/docs/openapi.yaml",
-    "seed": "npm run build && node --env-file-if-exists=.env dist/prisma/seed.js",
+    "seed": "node --env-file-if-exists=.env --import tsx prisma/seed.ts",
     "prisma:migrate": "prisma migrate dev --schema prisma/schema.prisma",
     "prisma:reset": "prisma migrate reset --force --schema prisma/schema.prisma"
   },

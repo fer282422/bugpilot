@@ -6,7 +6,7 @@ const testDatabaseUrl = 'file:./test.db';
 const environment = { ...process.env, DATABASE_URL: testDatabaseUrl };
 execFileSync(
   process.execPath,
-  [prismaCli, 'db', 'push', '--schema', path.join(__dirname, '..', 'prisma', 'schema.prisma')],
+  [prismaCli, 'db', 'push', '--skip-generate', '--schema', path.join(__dirname, '..', 'prisma', 'schema.prisma')],
   { stdio: 'inherit', env: environment },
 );
 

@@ -20,6 +20,8 @@ npm run seed
 
 La seed crea `admin@bugpilot.dev` / `Admin123!`, y `ana@bugpilot.dev`, `luis@bugpilot.dev` y `sofia@bugpilot.dev` / `Dev12345!`. Sofía queda inactiva para probar RN-02. Genera 20 bugs, comentarios e historial; repetir la seed reemplaza solo sus bugs `Demo:`.
 
+La seed es solo para el entorno local de desarrollo y demostración.
+
 ## Ejecutar y probar
 
 ```powershell
