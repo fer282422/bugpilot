@@ -34,7 +34,7 @@ El humano es el **director del proyecto**: tú propones, él aprueba.
 ## Comandos
 - Backend: `cd backend && npm run dev | npm test | npm run test:coverage | npm run lint | npx prisma migrate dev | npm run seed`
 - Frontend: `cd frontend && npm run dev | npm test | npm run lint`
-- E2E: `npx playwright test` (desde la raíz, con back y front levantados)
+- E2E: `cd e2e && npm run test:e2e` (Playwright levanta su propio backend en 3100 y frontend en 5273)
 
 ## Roles disponibles
 Definidos en `.claude/agents/`: `product-owner`, `architect`, `backend-dev`, `frontend-dev`, `qa-tester`, `code-reviewer`, `tech-writer`.
