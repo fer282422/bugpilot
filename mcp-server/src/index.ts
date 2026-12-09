@@ -1,8 +1,11 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { BugPilotApi, readApiConfig } from './api.js';
-import { createServer } from './server.js';
+import { createServer, readAllowedTools } from './server.js';
 
-const server = createServer(new BugPilotApi(readApiConfig(process.env)));
+const server = createServer(
+  new BugPilotApi(readApiConfig(process.env)),
+  readAllowedTools(process.env.BUGPILOT_TOOLS),
+);
 try {
   await server.connect(new StdioServerTransport());
 } catch {

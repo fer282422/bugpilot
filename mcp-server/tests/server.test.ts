@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BugPilotApi, readApiConfig } from '../src/api.js';
-import { createServer } from '../src/server.js';
+import { createServer, readAllowedTools } from '../src/server.js';
 
 const baseUrl = 'https://bugpilot.test/api';
 const email = 'demo@example.test';
@@ -239,8 +239,40 @@ describe('servidor MCP de BugPilot', () => {
 });
 
 it('lee la configuración del entorno y aplica la URL predeterminada', () => {
-  expect(readApiConfig({ BUGPILOT_API_URL: '' }).baseUrl).toBe('http://localhost:3000/api');
+  expect(readApiConfig({ BUGPILOT_API_URL: '' }).baseUrl).toBe('http://localhost:3100/api');
   expect(readApiConfig({
     BUGPILOT_API_URL: baseUrl, BUGPILOT_EMAIL: email, BUGPILOT_PASSWORD: password,
   })).toEqual({ baseUrl, email, password });
+});
+
+it('permite HTTP solo para loopback y exige HTTPS para otros hosts', () => {
+  for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+    expect(readApiConfig({ BUGPILOT_API_URL: `http://${host}:3100/api` }).baseUrl)
+      .toBe(`http://${host}:3100/api`);
+  }
+  expect(() => readApiConfig({ BUGPILOT_API_URL: 'http://bugpilot.example/api' }))
+    .toThrow('BUGPILOT_API_URL debe usar HTTPS');
+  expect(() => readApiConfig({ BUGPILOT_API_URL: 'not a URL' }))
+    .toThrow('BUGPILOT_API_URL debe ser una URL HTTPS válida');
+});
+
+it('limita el registro de herramientas a BUGPILOT_TOOLS cuando se define', async () => {
+  const allowedTools = readAllowedTools('list_bugs, get_bug, add_comment, get_stats, list_users');
+  const restrictedServer = createServer(new BugPilotApi({ baseUrl, email, password }, mockFetch), allowedTools);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const restrictedClient = new Client({ name: 'triage', version: '0.1.0' });
+  try {
+    await restrictedServer.connect(serverTransport);
+    await restrictedClient.connect(clientTransport);
+    const { tools } = await restrictedClient.listTools();
+    expect(tools.map(({ name }) => name)).toEqual([
+      'list_bugs', 'get_bug', 'add_comment', 'get_stats', 'list_users',
+    ]);
+    expect(tools.some(({ name }) => name === 'create_bug')).toBe(false);
+  } finally {
+    await restrictedClient.close();
+    await restrictedServer.close();
+  }
+  expect(readAllowedTools(undefined)).toBeUndefined();
+  expect(readAllowedTools(' , ')).toEqual(new Set());
 });

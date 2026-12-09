@@ -5,7 +5,8 @@
       "command": "node",
       "args": ["mcp-server/dist/index.js"],
       "env": {
-        "BUGPILOT_API_URL": "${BUGPILOT_API_URL:-http://localhost:3000/api}",
+        "BUGPILOT_API_URL": "${BUGPILOT_API_URL:-http://localhost:3100/api}",
+        "BUGPILOT_TOOLS": "list_bugs,get_bug,add_comment,get_stats,list_users",
         "BUGPILOT_EMAIL": "${BUGPILOT_EMAIL}",
         "BUGPILOT_PASSWORD": "${BUGPILOT_PASSWORD}"
       }

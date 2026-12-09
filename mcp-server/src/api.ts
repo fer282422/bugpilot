@@ -18,8 +18,20 @@ export interface ApiConfig {
 }
 
 export function readApiConfig(env: NodeJS.ProcessEnv): ApiConfig {
+  const baseUrl = env.BUGPILOT_API_URL?.trim() || 'http://localhost:3100/api';
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(baseUrl);
+  } catch {
+    throw new ApiError('CONFIG_ERROR', 'BUGPILOT_API_URL debe ser una URL HTTPS válida (HTTP solo se permite para localhost).');
+  }
+  const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(parsedUrl.hostname);
+  if (parsedUrl.protocol !== 'https:' && !(parsedUrl.protocol === 'http:' && isLoopback)) {
+    throw new ApiError('CONFIG_ERROR', 'BUGPILOT_API_URL debe usar HTTPS; HTTP solo se permite para localhost, 127.0.0.1 o [::1].');
+  }
+
   return {
-    baseUrl: env.BUGPILOT_API_URL?.trim() || 'http://localhost:3000/api',
+    baseUrl,
     email: env.BUGPILOT_EMAIL?.trim(),
     password: env.BUGPILOT_PASSWORD,
   };
