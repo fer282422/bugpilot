@@ -258,7 +258,7 @@ function buildBug(fixture: DemoBug, users: UserIds, createdAt: Date): Prisma.Bug
   };
 }
 
-async function main() {
+export async function main() {
   const [adminHash, devHash, triageHash] = await Promise.all([
     bcrypt.hash('Admin123!', 10),
     bcrypt.hash('Dev12345!', 10),
@@ -295,9 +295,11 @@ async function main() {
   process.stdout.write(`Seed de RapiEntrega listo: 1 ADMIN, 4 DEVELOPER y ${fixtures.length} bugs de demostración.\n`);
 }
 
-main()
-  .catch((error: unknown) => {
-    process.stderr.write(`${String(error)}\n`);
-    process.exitCode = 1;
-  })
-  .finally(async () => prisma.$disconnect());
+if (require.main === module) {
+  main()
+    .catch((error: unknown) => {
+      process.stderr.write(`${String(error)}\n`);
+      process.exitCode = 1;
+    })
+    .finally(async () => prisma.$disconnect());
+}
