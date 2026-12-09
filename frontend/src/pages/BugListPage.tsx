@@ -188,7 +188,7 @@ export function BugListPage() {
       key: 'title',
       header: 'Título',
       render: (bug: Bug) => (
-        <Link className="font-medium text-blue-800 underline" to={`/bugs/${bug.id}`}>
+        <Link className="text-link" to={`/bugs/${bug.id}`}>
           {bug.title}
         </Link>
       ),
@@ -211,7 +211,7 @@ export function BugListPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Bugs</h1>
+        <h1 className="page-title">Bugs</h1>
         <Link
           to="/bugs/new"
           className="inline-flex min-h-10 items-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
@@ -305,7 +305,7 @@ export function BugListPage() {
           {Array.from({ length: 5 }, (_, index) => (
             <div
               key={index}
-              className="h-10 animate-pulse rounded bg-gray-100 motion-reduce:animate-none"
+              className="skeleton h-10"
             />
           ))}
         </div>
@@ -316,10 +316,11 @@ export function BugListPage() {
             columns={columns}
             rows={bugs.data}
             mobileTitle={(bug) => (
-              <Link to={`/bugs/${bug.id}`} className="text-blue-800 underline">
+              <Link to={`/bugs/${bug.id}`} className="text-link">
                 #{bug.id} · {bug.title}
               </Link>
             )}
+            mobileHiddenKeys={['id', 'title', 'assignee', 'updatedAt', 'reporter']}
             mobileDetails={(bug) => (
               <p>
                 Asignado: {bug.assignee?.name ?? '—'} ·{' '}

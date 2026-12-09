@@ -12,7 +12,7 @@ import { UserAdminPage } from './pages/UserAdminPage';
 
 function NotFoundPage() {
   return (
-    <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-8 text-center">
+    <div className="panel mx-auto max-w-lg p-8 text-center">
       <h1 className="text-2xl font-semibold">Página no encontrada</h1>
       <p className="mt-2 text-gray-600">La dirección que buscas no existe.</p>
       <a
