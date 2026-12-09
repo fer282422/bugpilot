@@ -1,5 +1,15 @@
 {
   "mcpServers": {
+    "bugpilot": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp-server/dist/index.js"],
+      "env": {
+        "BUGPILOT_API_URL": "${BUGPILOT_API_URL:-http://localhost:3000/api}",
+        "BUGPILOT_EMAIL": "${BUGPILOT_EMAIL}",
+        "BUGPILOT_PASSWORD": "${BUGPILOT_PASSWORD}"
+      }
+    },
     "playwright": {
       "command": "cmd",
       "args": ["/c", "npx", "-y", "@playwright/mcp@latest"]
