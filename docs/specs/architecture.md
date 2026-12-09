@@ -13,7 +13,7 @@ BugPilot es una aplicación web de tres piezas que se ejecutan localmente (MVP s
 | **Frontend** (`frontend/`) | React 18 + Vite + TypeScript + React Router + Tailwind + Recharts | SPA: pantallas de login, dashboard, lista/detalle de bugs y administración de usuarios. Solo presenta datos y oculta acciones según rol (ayuda de UX, **no** es la autorización). |
 | **Backend** (`backend/`) | Node 22 + Express 4 + TypeScript + Zod + Prisma | API REST JSON bajo `/api`. Autenticación JWT, autorización por rol, validación, **reglas de negocio**, historial y Swagger UI en `/api/docs`. |
 | **Base de datos** | SQLite (archivo local) vía Prisma | Persistencia de usuarios, bugs, comentarios e historial. |
-| **MCP server** (`mcp-server/`, opcional M7) | `@modelcontextprotocol/sdk`, transporte stdio | Expone la API REST como herramientas para agentes de IA (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`). Es un **cliente más** de la API; no accede a la BD. |
+| **MCP server** (`mcp-server/`, opcional M7) | `@modelcontextprotocol/sdk`, transporte stdio | Expone la API REST como herramientas (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`, `list_users`). Es un **cliente más** de la API; no accede a la BD. `BUGPILOT_TOOLS` (opcional, lista separada por comas) restringe las herramientas registradas. Para Triage Bot, OpenCode y Claude Code permiten solo `list_bugs`, `get_bug`, `add_comment`, `get_stats` y `list_users` —sin `create_bug`—; el agente solo comenta y las decisiones de prioridad, asignación y estado quedan en manos humanas. |
 
 Principios:
 

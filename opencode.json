@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "bugpilot": {
+      "type": "local",
+      "command": ["node", "mcp-server/dist/index.js"],
+      "enabled": true,
+      "environment": {
+        "BUGPILOT_API_URL": "{env:BUGPILOT_API_URL}",
+        "BUGPILOT_TOOLS": "list_bugs,get_bug,add_comment,get_stats,list_users",
+        "BUGPILOT_EMAIL": "{env:BUGPILOT_EMAIL}",
+        "BUGPILOT_PASSWORD": "{env:BUGPILOT_PASSWORD}"
+      }
+    }
+  }
+}
