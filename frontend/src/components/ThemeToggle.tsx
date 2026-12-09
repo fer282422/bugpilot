@@ -10,7 +10,7 @@ export function ThemeToggle() {
       type="button"
       aria-pressed={isDark}
       onClick={toggleTheme}
-      className="action w-full justify-start text-muted hover:bg-subtle hover:text-ink"
+      className="action w-full justify-start border border-line bg-surface text-ink hover:bg-subtle"
     >
       <Icon size={20} aria-hidden="true" />
       Modo oscuro

@@ -83,6 +83,9 @@
 
   body {
     @apply min-h-screen min-w-[320px] bg-canvas font-sans text-ink;
+    font-size: 16px;
+    line-height: 1.5;
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   :focus-visible {
@@ -128,6 +131,50 @@
     @apply sr-only z-[70] rounded-control bg-surface p-3 text-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-3;
   }
 }
+
+/* Bridge existing screen utilities onto the shared semantic palette. */
+.bg-white { background-color: var(--surface); }
+.bg-gray-50 { background-color: var(--canvas); }
+.bg-gray-100 { background-color: var(--subtle); }
+.bg-gray-200 { background-color: var(--neutral-bg); }
+.text-gray-900,
+.text-gray-800,
+.text-gray-700 { color: var(--ink); }
+.text-gray-600,
+.text-gray-500 { color: var(--muted); }
+.border-gray-100,
+.border-gray-200 { border-color: var(--line); }
+.border-gray-300 { border-color: var(--control-border); }
+.divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+.divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: var(--line); }
+.bg-blue-700 { background-color: var(--accent); }
+.bg-blue-700.text-white { color: var(--on-accent); }
+.hover\:bg-blue-800:hover { background-color: var(--accent-hover); }
+.text-blue-800,
+.text-blue-900 { color: var(--accent); }
+.bg-blue-100 { background-color: var(--open-bg); }
+.text-blue-800 { color: var(--open); }
+.bg-violet-100 { background-color: var(--progress-bg); }
+.text-violet-800 { color: var(--progress); }
+.bg-green-100 { background-color: var(--resolved-bg); }
+.text-green-800 { color: var(--resolved); }
+.bg-gray-200.text-gray-800 { color: var(--neutral); }
+.bg-slate-100 { background-color: var(--neutral-bg); }
+.text-slate-700 { color: var(--neutral); }
+.bg-yellow-100 { background-color: var(--warning-bg); }
+.text-yellow-800 { color: var(--warning); }
+.bg-orange-100 { background-color: var(--high-bg); }
+.text-orange-800 { color: var(--high); }
+.bg-red-50 { background-color: var(--critical-bg); }
+.text-red-700,
+.text-red-800 { color: var(--critical); }
+.border-red-300 { border-color: var(--critical); }
+.bg-green-50 { background-color: var(--resolved-bg); }
+.text-green-800 { color: var(--resolved); }
+.border-green-300 { border-color: var(--resolved); }
+.bg-blue-50 { background-color: var(--open-bg); }
+.text-blue-300 { color: var(--open); }
+.border-blue-300 { border-color: var(--open); }
 
 @media (prefers-reduced-motion: reduce) {
   *,
