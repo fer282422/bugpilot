@@ -242,8 +242,16 @@ comente antes de pasarlo a `RESUELTO`. Para probar el ciclo completo con PR, con
 `AGENT_OPEN_PR=true` y autentica GitHub CLI (`gh auth login`). Nunca hace merge ni cierra el bug; el
 cierre queda para el ADMIN (RN-15, RN-19, RN-20).
 
-Si el worker no está en tu rama actual, ejecútalo desde la rama donde esté implementado. Los cambios
-que produce siempre están limitados a `demo-app/` (RN-18).
+Si el worker no esta en tu rama actual, ejecutalo desde la rama donde este implementado.
+El worker limita por Git la rama y los cambios que confirma a `demo-app/` (RN-18). El proceso conserva los permisos del usuario; consulta el riesgo residual a continuacion.
+
+### Aislamiento del proceso coder
+
+El worker mantiene `AGENT_REPO_DIR` para localizar el repositorio, pero elimina del entorno del coder las variables `AGENT_*`, `BUGPILOT_*`, `GITHUB_*`, las variables con contraseñas/tokens y los valores de entorno que contienen rutas del repositorio. Antes de instalar dependencias, ejecutar pruebas, crear un commit o hacer push, valida que las rutas pertenezcan a `demo-app/`; además, rechaza cambios del coder a los scripts de `demo-app/package.json`.
+
+**Riesgo residual:** el coder no se ejecuta en un contenedor ni en una cuenta aislada. Un ejecutor o comando personalizado corre con los permisos del mismo usuario y puede intentar recorrer otros archivos locales o usar la red; el filtrado de variables y el worktree sparse no son una barrera del sistema operativo. Usa un ejecutor confiable y no configures `AGENT_CODER_CMD` con comandos no confiables.
+
+`POST /api/report-bug` acepta hasta cinco solicitudes por minuto desde una IP en memoria. Al superar el límite responde `429 RATE_LIMITED`; al reiniciar la tienda, el contador se reinicia.
 
 ## 8. Ver la tienda corregida
 
