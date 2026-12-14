@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { Layout } from './Layout';
@@ -59,5 +60,59 @@ describe('layout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Modo oscuro' }));
     expect(document.documentElement).toHaveClass('dark');
     expect(localStorage.getItem('bugpilot-theme')).toBe('dark');
+  });
+
+  it('abre el menú móvil como diálogo modal y enfoca la navegación', () => {
+    renderLayout();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }));
+
+    const panel = screen.getByRole('dialog', { name: 'Menú principal' });
+    expect(panel).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveFocus();
+  });
+
+  it('vuelve inerte el contenido de fondo mientras el diálogo está abierto', () => {
+    renderLayout();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }));
+
+    expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveAttribute('inert');
+    expect(screen.getByRole('banner')).toHaveAttribute('inert');
+    expect(screen.getByRole('main').parentElement).toHaveAttribute('inert');
+  });
+
+  it('atrapa el foco dentro del menú al tabular y al retroceder', async () => {
+    renderLayout();
+    const user = userEvent.setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }));
+
+    const panel = within(screen.getByRole('dialog'));
+    const first = panel.getByRole('link', { name: 'BugPilot' });
+    const last = panel.getByRole('button', { name: 'Cerrar sesión' });
+
+    last.focus();
+    await user.tab();
+    expect(first).toHaveFocus();
+
+    first.focus();
+    await user.tab({ shift: true });
+    expect(last).toHaveFocus();
+  });
+
+  it('cierra el menú con Escape y devuelve el foco al botón que lo abrió', () => {
+    renderLayout();
+
+    const menuButton = screen.getByRole('button', { name: 'Menú' });
+    fireEvent.click(menuButton);
+    expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('main').parentElement).not.toHaveAttribute('inert');
   });
 });

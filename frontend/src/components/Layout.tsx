@@ -13,6 +13,19 @@ const navItems = [
   { to: '/bugs', label: 'Bugs', Icon: Bug, end: false },
 ];
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function getFocusableElements(container: HTMLElement) {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+}
+
 export function Layout() {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
@@ -21,6 +34,11 @@ export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const menuPanelRef = useRef<HTMLElement>(null);
+  const skipLinkRef = useRef<HTMLAnchorElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const pageContentRef = useRef<HTMLDivElement>(null);
+  const menuWasOpenRef = useRef(false);
 
   useEffect(() => {
     const state = location.state as { notice?: string } | null;
@@ -32,21 +50,55 @@ export function Layout() {
   }, [location.pathname, location.search, location.state, navigate, showToast]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    firstLinkRef.current?.focus();
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
+    if (!menuOpen) {
+      if (menuWasOpenRef.current) {
         menuButtonRef.current?.focus();
+        menuWasOpenRef.current = false;
+      }
+      return;
+    }
+
+    menuWasOpenRef.current = true;
+    const background = [skipLinkRef.current, headerRef.current, pageContentRef.current];
+    background.forEach((element) => element?.setAttribute('inert', ''));
+    firstLinkRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !menuPanelRef.current) return;
+
+      const focusable = getFocusableElements(menuPanelRef.current);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      const isInside = active instanceof HTMLElement && menuPanelRef.current.contains(active);
+
+      if (event.shiftKey && (!isInside || active === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!isInside || active === last)) {
+        event.preventDefault();
+        first.focus();
       }
     }
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+
+    document.addEventListener('keydown', handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      background.forEach((element) => element?.removeAttribute('inert'));
+    };
   }, [menuOpen]);
 
   function closeMenu() {
     setMenuOpen(false);
-    menuButtonRef.current?.focus();
   }
 
   function signOut() {
@@ -64,11 +116,18 @@ export function Layout() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink md:flex">
-      <a href="#contenido" className="skip-link">
+      <a
+        ref={skipLinkRef}
+        href="#contenido"
+        className="skip-link"
+      >
         Saltar al contenido
       </a>
 
-      <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-line bg-surface px-4 md:hidden">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-line bg-surface px-4 md:hidden"
+      >
         <Link to="/" aria-label="BugPilot" className="flex items-center gap-2 font-semibold text-ink">
           <Logo size={34} />
           <span>BugPilot</span>
@@ -89,16 +148,19 @@ export function Layout() {
       {menuOpen && (
         <button
           type="button"
+          tabIndex={-1}
+          aria-hidden="true"
           aria-label="Cerrar menú"
           className="fixed inset-0 z-30 bg-slate-950/50 md:hidden"
-          onClick={() => {
-            setMenuOpen(false);
-            menuButtonRef.current?.focus();
-          }}
+          onClick={closeMenu}
         />
       )}
 
       <aside
+        ref={menuPanelRef}
+        role={menuOpen ? 'dialog' : undefined}
+        aria-modal={menuOpen ? true : undefined}
+        aria-label={menuOpen ? 'Menú principal' : undefined}
         className={`${menuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(18rem,calc(100vw-2.5rem))] flex-col border-r border-line bg-surface p-4 shadow-overlay md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:shadow-none`}
       >
         <Link to="/" aria-label="BugPilot" className="flex items-center gap-3 px-2 py-3">
@@ -148,7 +210,7 @@ export function Layout() {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div ref={pageContentRef} className="min-w-0 flex-1">
         <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
