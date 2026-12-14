@@ -111,7 +111,15 @@ export function createCoderExecutor(config: WorkerConfig): CoderExecutor {
       if (selected.kind === 'codex') {
         result = await runProcess(
           selected.command,
-          ['exec', '-m', CODEX_MODEL, '--approve-for-me', '-'],
+          [
+            'exec',
+            '-m',
+            CODEX_MODEL,
+            '--approve-for-me',
+            '-c',
+            `model_reasoning_effort=${config.coderEffort}`,
+            '-',
+          ],
           { ...options, shell: process.platform === 'win32', input: prompt },
         );
       } else if (selected.kind === 'opencode') {

@@ -15,15 +15,25 @@ describe('readConfig', () => {
 
     expect(config.apiUrl).toBe('http://localhost:3100/api');
     expect(config.coderMode).toBe('auto');
+    expect(config.coderEffort).toBe('low');
     expect(config.coderModel).toBe('opencode/deepseek-v4.1-flash-free');
     expect(config.openPr).toBe(false);
     expect(config.pollIntervalMs).toBe(30_000);
     expect(config.openCodeBin).toContain('ai.opencode.desktop');
   });
 
+  it('accepts a configured Codex reasoning effort', () => {
+    const config = readConfig({ ...baseEnv, AGENT_CODER_EFFORT: 'medium' });
+
+    expect(config.coderEffort).toBe('medium');
+  });
+
   it('rejects invalid polling and PR values', () => {
     expect(() => readConfig({ ...baseEnv, POLL_INTERVAL_MS: '0' })).toThrow('POLL_INTERVAL_MS');
     expect(() => readConfig({ ...baseEnv, AGENT_OPEN_PR: 'yes' })).toThrow('AGENT_OPEN_PR');
+    expect(() => readConfig({ ...baseEnv, AGENT_CODER_EFFORT: 'fast' })).toThrow(
+      'AGENT_CODER_EFFORT debe ser minimal, low, medium, high o xhigh',
+    );
   });
 });
 
