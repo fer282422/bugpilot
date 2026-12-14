@@ -55,7 +55,7 @@ function createFakes(options: { coderAvailable?: boolean; failTests?: boolean } 
     resolve: vi.fn(async () => (options.coderAvailable === false ? null : selection)),
     run: vi.fn(async () => ({
       exitCode: 0,
-      output: 'Diagnóstico: el cálculo aplicaba dos descuentos. Revisión de vulnerabilidades: no se observó riesgo adicional.',
+      output: 'LOCAL_ONLY_DETAIL',
     })),
   };
   const workspace: TaskWorkspace = {
@@ -63,7 +63,7 @@ function createFakes(options: { coderAvailable?: boolean; failTests?: boolean } 
     demoAppDir: 'C:\\temp\\worktree\\demo-app',
     changedFiles: vi.fn(async () => ['demo-app/src/app.ts', 'demo-app/tests/app.test.ts']),
     runDemoAppTests: vi.fn(async () => {
-      if (options.failTests) throw new Error('npm test falló');
+      if (options.failTests) throw new Error('npm test failed: https://x-access-token:secret-value@github.com/example/repo');
       return 'Tests passed';
     }),
     commit: vi.fn(async () => 'abcdef1234567890'),
@@ -88,7 +88,13 @@ describe('AgentWorker', () => {
     expect(fakes.events).not.toContain('status:RESUELTO');
     expect(fakes.api.addComment).toHaveBeenCalledTimes(2);
     expect(String(vi.mocked(fakes.api.addComment).mock.calls[1][1])).toContain('Rama local');
+    const publicComments = vi.mocked(fakes.api.addComment).mock.calls.map(([, body]) => body).join('\n');
+    expect(publicComments).not.toContain('LOCAL_ONLY_DETAIL');
+    const localInfo = vi.mocked(fakes.logger.info).mock.calls.map(([message]) => message).join('\n');
+    expect(localInfo).toContain('Salida local del ejecutor');
+    expect(localInfo).toContain('LOCAL_ONLY_DETAIL');
     expect(fakes.workspace.commit).toHaveBeenCalledOnce();
+    expect(fakes.workspace.runDemoAppTests).toHaveBeenCalledWith(bug.title);
     expect(fakes.workspace.openPullRequest).not.toHaveBeenCalled();
     expect(fakes.workspace.cleanup).toHaveBeenCalledWith(false);
   });
@@ -137,8 +143,14 @@ describe('AgentWorker', () => {
     expect(fakes.api.changeStatus).toHaveBeenCalledWith(bug.id, 'EN_PROGRESO');
     expect(fakes.api.addComment).toHaveBeenLastCalledWith(
       bug.id,
-      expect.stringContaining('npm test falló'),
+      expect.stringContaining('AGENT_WORKER_ERROR'),
     );
+    const failureComment = String(vi.mocked(fakes.api.addComment).mock.calls.at(-1)?.[1]);
+    expect(failureComment).not.toContain('npm test failed');
+    expect(failureComment).not.toContain('secret-value');
+    const localLog = vi.mocked(fakes.logger.error).mock.calls.map(([message]) => message).join('\n');
+    expect(localLog).toContain('https://[redacted]@github.com/example/repo');
+    expect(localLog).not.toContain('secret-value');
     expect(fakes.workspace.cleanup).toHaveBeenCalledWith(true);
   });
 });

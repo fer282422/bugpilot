@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 
-const admin = { email: 'admin@bugpilot.dev', password: 'Admin123!', name: 'Admin BugPilot' };
+const admin = { email: 'admin@bugpilot.dev', password: 'Admin123!', name: 'Camila Rojas' };
 const ana = { email: 'ana@bugpilot.dev', password: 'Dev12345!', name: 'Ana García' };
 
 async function submitLogin(page: Page, email: string, password: string) {

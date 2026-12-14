@@ -21,6 +21,29 @@ type BugPilotBug = {
   title: string;
 };
 
+const reportLimit = 5;
+const reportWindowMs = 60_000;
+const reportsByIp = new Map<string, { startedAt: number; count: number }>();
+
+function consumeReportSlot(ip: string, now = Date.now()): boolean {
+  for (const [address, bucket] of reportsByIp) {
+    if (now - bucket.startedAt >= reportWindowMs) reportsByIp.delete(address);
+  }
+
+  const bucket = reportsByIp.get(ip);
+  if (!bucket || now - bucket.startedAt >= reportWindowMs) {
+    reportsByIp.set(ip, { startedAt: now, count: 1 });
+    return true;
+  }
+  if (bucket.count >= reportLimit) return false;
+  bucket.count += 1;
+  return true;
+}
+
+export function resetReportBugRateLimit(): void {
+  reportsByIp.clear();
+}
+
 function readConfig(): BugPilotConfig | null {
   const apiUrl = process.env.BUGPILOT_API_URL?.trim().replace(/\/+$/, '');
   const email = process.env.REPORTER_EMAIL?.trim();
@@ -108,6 +131,16 @@ async function createBug(
 }
 
 export const reportBugController: RequestHandler = async (req, res) => {
+  if (!consumeReportSlot(req.ip || req.socket.remoteAddress || 'unknown')) {
+    res.status(429).json({
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Se permiten hasta 5 reportes por minuto desde esta IP.',
+      },
+    });
+    return;
+  }
+
   const body = (req.body ?? {}) as Record<string, unknown>;
   const title = text(body.title);
   const description = text(body.description);

@@ -1,6 +1,6 @@
 import express from 'express';
 import path from 'node:path';
-import { reportBugController } from './reportBug';
+import { reportBugController, resetReportBugRateLimit } from './reportBug';
 
 type Product = {
   id: string;
@@ -150,4 +150,5 @@ app.post('/api/report-bug', reportBugController);
 
 export function resetDemoState() {
   cart.clear();
+  resetReportBugRateLimit();
 }

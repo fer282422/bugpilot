@@ -43,7 +43,7 @@ export interface TaskWorkspace {
   branch: string;
   demoAppDir: string;
   changedFiles(): Promise<string[]>;
-  runDemoAppTests(): Promise<string>;
+  runDemoAppTests(bugTitle: string): Promise<string>;
   commit(message: string): Promise<string>;
   openPullRequest(title: string, body: string): Promise<string>;
   cleanup(deleteUncommittedBranch: boolean): Promise<void>;

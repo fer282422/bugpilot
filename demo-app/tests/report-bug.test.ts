@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { app } from '../src/app';
+import { app, resetDemoState } from '../src/app';
 
 const serviceEnv = {
   BUGPILOT_API_URL: 'http://bugpilot.test/api',
@@ -36,6 +36,7 @@ describe('POST /api/report-bug', () => {
   let saved: ReturnType<typeof saveEnv>;
 
   beforeEach(() => {
+    resetDemoState();
     saved = saveEnv();
     Object.assign(process.env, serviceEnv);
   });
@@ -79,6 +80,27 @@ describe('POST /api/report-bug', () => {
     expect(bugPayload.description).toContain(payload.description);
     expect(bugPayload.description).toContain(`Página: ${payload.pageUrl}`);
     expect(bugPayload.description).toContain(`Navegador: ${payload.browser}`);
+  });
+
+  it('limita a cinco reportes por minuto por IP y responde con el formato RN-14', async () => {
+    const fetchMock = vi.fn(async (input: URL | RequestInfo) => {
+      if (String(input).endsWith('/auth/login')) return Response.json({ token: 'service-token' });
+      return Response.json({ id: 42, title: payload.title }, { status: 201 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    for (let index = 0; index < 5; index += 1) {
+      await request(app).post('/api/report-bug').send(payload).expect(201);
+    }
+    const response = await request(app).post('/api/report-bug').send(payload).expect(429);
+
+    expect(response.body).toEqual({
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Se permiten hasta 5 reportes por minuto desde esta IP.',
+      },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 
   it('usa el referer y el user-agent cuando el formulario no los envía', async () => {

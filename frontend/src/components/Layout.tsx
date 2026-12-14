@@ -109,41 +109,14 @@ export function Layout() {
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-11 items-center gap-3 rounded-control px-3 text-sm font-semibold transition-colors ${
-      isActive
-        ? 'bg-accent text-on-accent'
-        : 'text-muted hover:bg-subtle hover:text-ink'
+      isActive ? 'bg-accent text-on-accent' : 'text-muted hover:bg-subtle hover:text-ink'
     }`;
 
   return (
     <div className="min-h-screen bg-canvas text-ink md:flex">
-      <a
-        ref={skipLinkRef}
-        href="#contenido"
-        className="skip-link"
-      >
+      <a ref={skipLinkRef} href="#contenido" className="skip-link">
         Saltar al contenido
       </a>
-
-      <header
-        ref={headerRef}
-        className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-line bg-surface px-4 md:hidden"
-      >
-        <Link to="/" aria-label="BugPilot" className="flex items-center gap-2 font-semibold text-ink">
-          <Logo size={34} />
-          <span>BugPilot</span>
-        </Link>
-        <button
-          ref={menuButtonRef}
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls="nav-principal"
-          onClick={() => setMenuOpen((open) => !open)}
-          className="action border border-line bg-surface text-ink"
-        >
-          {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-          Menú
-        </button>
-      </header>
 
       {menuOpen && (
         <button
@@ -192,17 +165,6 @@ export function Layout() {
 
         <div className="mt-auto space-y-3 border-t border-line pt-4">
           <ThemeToggle />
-          {user && (
-            <div className="flex items-center gap-3 rounded-control bg-subtle p-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent" aria-hidden="true">
-                {user.name.slice(0, 1).toLocaleUpperCase('es')}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">{user.name}</span>
-                <span className="block text-xs text-muted">{ROLE_LABELS[user.role]}</span>
-              </span>
-            </div>
-          )}
           <Button variant="secondary" onClick={signOut} className="w-full justify-start">
             <LogOut size={18} aria-hidden="true" />
             Cerrar sesión
@@ -211,7 +173,49 @@ export function Layout() {
       </aside>
 
       <div ref={pageContentRef} className="min-w-0 flex-1">
-        <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+        <header
+          ref={headerRef}
+          className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 md:justify-end"
+        >
+          <Link
+            to="/"
+            aria-label="BugPilot"
+            className="flex shrink-0 items-center gap-2 font-semibold text-ink md:hidden"
+          >
+            <Logo size={34} />
+            <span>BugPilot</span>
+          </Link>
+          {user && (
+            <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-initial">
+              <span
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent"
+                aria-hidden="true"
+              >
+                {user.name.slice(0, 1).toLocaleUpperCase('es')}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-ink">{user.name}</span>
+                <span className="block text-xs text-muted">{ROLE_LABELS[user.role]}</span>
+              </span>
+            </div>
+          )}
+          <button
+            ref={menuButtonRef}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="nav-principal"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="action shrink-0 border border-line bg-surface text-ink md:hidden"
+          >
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            Menú
+          </button>
+        </header>
+        <main
+          id="contenido"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+        >
           <Outlet />
         </main>
       </div>

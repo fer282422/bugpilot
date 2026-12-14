@@ -258,6 +258,8 @@ Salvo que el escenario diga otra cosa, se asume:
 | AC-14.5 | **Dado** el seed, **cuando** se listan los 3 bugs dirigidos a `demo-app/`, **entonces** están en `ABIERTO`, sin asignado, y sus títulos, descripciones y pasos coinciden exactamente con las tres entradas de `demo-app/PLANTED_BUGS.md`. | API / Datos |
 | AC-14.6 | **Dado** `demo-app/`, **cuando** se ejecutan sus pruebas, **entonces** los flujos normales de catálogo, carrito, búsqueda y login pasan; cada vulnerabilidad/bug plantado tiene una prueba de regresión `it.skip` cuyo nombre empieza `bug plantado:`. | UNIT / API |
 | AC-14.7 | **Dado** que el worker toma un bug asignado, **cuando** completa el ciclo, **entonces** inspecciona solo `demo-app/`, comenta diagnóstico y revisión de vulnerabilidades, implementa y prueba en una rama, abre un PR y comenta el enlace antes de pasar el bug a `RESUELTO`; nunca hace merge ni cierra el bug. El ADMIN revisa el PR y decide el cierre. | Integración / Revisión |
+| AC-14.8 | Dado que el worker atiende un bug, cuando ejecuta las pruebas, entonces la prueba `bug plantado:` correspondiente aparece como `passed`; si está `skipped`, no crea commit ni marca el bug resuelto. | UNIT / Integración |
+| AC-14.9 | Dado el endpoint de tienda `POST /api/report-bug`, cuando una IP supera cinco solicitudes en un minuto, entonces recibe `429` con `{ error: { code, message } }` conforme a RN-14. | API |
 
 ## Matriz de trazabilidad HU → reglas → issues
 
@@ -276,7 +278,7 @@ Salvo que el escenario diga otra cosa, se asume:
 | HU-11 | Comentarios | RN-09, RN-11, RN-14 | #10 | #15 | AC-11.1 – AC-11.6 |
 | HU-12 | Historial | RN-10, RN-12, RN-14 | #8, #9 | #15 | AC-12.1 – AC-12.5 |
 | HU-13 | Dashboard | RN-05, RN-14, RD-05 | #11 | #16 | AC-13.1 – AC-13.5 |
-| HU-14 | Agente IA asignable | RN-06, RN-10, RN-11, RN-14..RN-20 | #33 | — | AC-14.1 – AC-14.7 |
+| HU-14 | Agente IA asignable | RN-06, RN-10, RN-11, RN-14..RN-20 | #33 | — | AC-14.1 - AC-14.9 |
 
 ### Cobertura de reglas por escenarios
 

@@ -78,6 +78,7 @@ describe('servidor MCP de BugPilot', () => {
     expect(login.method).toBe('POST');
     expect(login.headers.get('content-type')).toBe('application/json');
     expect(login.headers.has('authorization')).toBe(false);
+    expect(login.headers.get('X-BugPilot-Client')).toBe('agent-worker');
     expect(await login.json()).toEqual({ email, password });
 
     const list = requestAt(1);
