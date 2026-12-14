@@ -749,7 +749,7 @@ export function BugDetailPage() {
                 onChange={(event) => setSelectedAssignee(event.target.value)}
               />
               {selectedAssigneeUser?.isAgent && (
-                <div className="space-y-1 text-sm text-violet-900">
+                <div className="space-y-1 text-sm text-violet-900 dark:text-violet-100">
                   <UserIdentity user={selectedAssigneeUser} />
                   <p>El Agente IA analizará y corregirá este bug automáticamente. Un administrador debe revisar y cerrar.</p>
                 </div>
@@ -820,7 +820,7 @@ export function BugDetailPage() {
                   key={comment.id}
                   className={
                     comment.author.isAgent
-                      ? 'rounded-md border border-violet-200 bg-violet-50 p-4 last:border-violet-200'
+                      ? 'rounded-md border border-violet-200 bg-violet-50 p-4 last:border-violet-200 dark:border-violet-500 dark:bg-violet-950/40'
                       : 'border-b border-gray-100 pb-4 last:border-0'
                   }
                 >
