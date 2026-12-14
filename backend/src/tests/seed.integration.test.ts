@@ -39,6 +39,15 @@ describe('seed de demostración', () => {
     expect(agent).toMatchObject({ name: 'Agente IA', role: 'DEVELOPER', isAgent: true, active: true });
     expect(await bcrypt.compare('Agent123!', agent.passwordHash)).toBe(true);
 
+    const store = await prisma.user.findUniqueOrThrow({ where: { email: 'tienda@bugpilot.dev' } });
+    expect(store).toMatchObject({
+      name: 'Tienda RapiEntrega (reportes)',
+      role: 'DEVELOPER',
+      isAgent: false,
+      active: true,
+    });
+    expect(await bcrypt.compare('Tienda123!', store.passwordHash)).toBe(true);
+
     const firstBugs = await prisma.bug.findMany({ where: { title: { in: firstRun.plantedBugTitles } } });
     expect(firstBugs).toHaveLength(3);
     expect(firstBugs.every((bug) => bug.status === 'ABIERTO' && bug.assigneeId === null)).toBe(true);

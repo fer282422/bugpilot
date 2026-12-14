@@ -11,6 +11,8 @@ const demoUsers = {
   sofia: { name: 'Sofía Torres', email: 'sofia@bugpilot.dev', role: 'DEVELOPER', active: false, isAgent: false },
   triage: { name: 'Triage Bot', email: 'triage-bot@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: false },
   agent: { name: 'Agente IA', email: 'agente-ia@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: true },
+  // Cuenta de servicio que usa la tienda de demostración para reportar bugs.
+  tienda: { name: 'Tienda RapiEntrega (reportes)', email: 'tienda@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: false },
 } as const;
 
 type TeamMember = 'admin' | 'ana' | 'luis' | 'sofia';
@@ -286,11 +288,12 @@ function buildBug(fixture: DemoBug, users: UserIds, createdAt: Date): Prisma.Bug
 }
 
 export async function seedDemoData() {
-  const [adminHash, devHash, triageHash, agentHash] = await Promise.all([
+  const [adminHash, devHash, triageHash, agentHash, storeHash] = await Promise.all([
     bcrypt.hash('Admin123!', 10),
     bcrypt.hash('Dev12345!', 10),
     bcrypt.hash('Triage123!', 10),
     bcrypt.hash('Agent123!', 10),
+    bcrypt.hash('Tienda123!', 10),
   ]);
   const now = Date.now();
 
@@ -306,6 +309,7 @@ export async function seedDemoData() {
     const sofia = await upsertUser('sofia', devHash);
     await upsertUser('triage', triageHash);
     const agent = await upsertUser('agent', agentHash);
+    await upsertUser('tienda', storeHash);
     const users = { admin: admin.id, ana: ana.id, luis: luis.id, sofia: sofia.id };
 
     // Reemplaza los 22 bugs de RapiEntrega y los tres casos plantados al repetir la seed.
@@ -348,7 +352,7 @@ export async function seedDemoData() {
 
 export async function main() {
   const { bugCount } = await seedDemoData();
-  process.stdout.write(`Seed de RapiEntrega listo: 1 ADMIN, 4 DEVELOPER humanos, 1 Agente IA y ${bugCount} bugs de demostración.\n`);
+  process.stdout.write(`Seed de RapiEntrega listo: 1 ADMIN, 5 DEVELOPER humanos, 1 Agente IA y ${bugCount} bugs de demostración.\n`);
 }
 
 if (require.main === module) {

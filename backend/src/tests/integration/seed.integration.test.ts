@@ -12,6 +12,7 @@ const demoCredentials: { email: string; password: string; active: boolean; clien
   { email: 'luis@bugpilot.dev', password: 'Dev12345!', active: true },
   { email: 'sofia@bugpilot.dev', password: 'Dev12345!', active: false },
   { email: 'triage-bot@bugpilot.dev', password: 'Triage123!', active: true },
+  { email: 'tienda@bugpilot.dev', password: 'Tienda123!', active: true },
   { email: 'agente-ia@bugpilot.dev', password: 'Agent123!', active: true, clientHeader: 'agent-worker' },
 ];
 
