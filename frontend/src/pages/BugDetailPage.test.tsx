@@ -201,8 +201,21 @@ describe('acciones del detalle según rol', () => {
     setup(bug('EN_PROGRESO', agent), admin, [agent], [comment], history);
 
     const commentBody = await screen.findByText('Diagnóstico y pruebas completadas.');
-    expect(commentBody.closest('li')).toHaveClass('bg-violet-50');
-    expect(screen.getAllByText('IA').length).toBeGreaterThan(0);
+    expect(commentBody.closest('li')).toHaveClass(
+      'bg-violet-50',
+      'dark:bg-violet-950/40',
+      'dark:border-violet-500',
+    );
+    expect(screen.getByText('El Agente IA analizará y corregirá este bug automáticamente. Un administrador debe revisar y cerrar.').parentElement).toHaveClass(
+      'text-violet-900',
+      'dark:text-violet-100',
+    );
+    expect(screen.getAllByText('IA')[0]).toHaveClass(
+      'bg-violet-50',
+      'text-violet-800',
+      'dark:bg-violet-900',
+      'dark:text-violet-100',
+    );
     await user.click(screen.getByRole('tab', { name: 'Historial' }));
 
     expect(
