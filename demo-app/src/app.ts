@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'node:path';
+import { reportBugController } from './reportBug';
 
 type Product = {
   id: string;
@@ -28,6 +30,7 @@ const adminToken = 'rapientrega-admin-token';
 
 export const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 function toCartResponse() {
   return [...cart.entries()].flatMap(([productId, quantity]) => {
@@ -88,8 +91,38 @@ app.get('/api/cart/total', (req, res) => {
 app.get('/search', (req, res) => {
   const term = typeof req.query.q === 'string' ? req.query.q : '';
   const results = products.filter((product) => product.name.toLowerCase().includes(term.toLowerCase()));
-  const list = results.map((product) => `<li>${product.name} — USD ${product.price.toFixed(2)}</li>`).join('');
-  res.status(200).type('html').send(`<!doctype html><html lang="es"><body><h1>Resultados para: ${term}</h1><ul>${list}</ul></body></html>`);
+  const list = results.length
+    ? results
+        .map(
+          (product) =>
+            `<li><strong>${product.name}</strong><span>USD ${product.price.toFixed(2)}</span></li>`,
+        )
+        .join('')
+    : '<li class="empty">No encontramos productos con ese término.</li>';
+  res.status(200).type('html').send(`<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscar — RapiEntrega</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="search-page">
+<header class="site-header">
+  <a class="brand" href="/"><span class="brand-mark">R</span><span class="brand-text">RapiEntrega<small>Mini demo</small></span></a>
+  <a class="button button-ghost" href="/">Volver a la tienda</a>
+</header>
+<main class="search-main">
+  <p class="eyebrow">Catálogo</p>
+  <h1>Resultados para: ${term}</h1>
+  <form class="search-form" action="/search" method="get">
+    <input type="search" name="q" placeholder="Buscar otro término" aria-label="Buscar productos">
+    <button class="button button-primary" type="submit">Buscar</button>
+  </form>
+  <ul class="search-results">${list}</ul>
+</main>
+</body>
+</html>`);
 });
 
 app.post('/api/login', (req, res) => {
@@ -112,6 +145,8 @@ app.post('/api/login', (req, res) => {
 app.get('/api/admin/customers', (_req, res) => {
   res.status(200).json({ data: customers });
 });
+
+app.post('/api/report-bug', reportBugController);
 
 export function resetDemoState() {
   cart.clear();
