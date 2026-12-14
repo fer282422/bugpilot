@@ -9,6 +9,7 @@ const developer = {
   email: 'ana@bugpilot.dev',
   role: 'DEVELOPER' as const,
   active: true,
+  isAgent: false,
   createdAt: '2026-12-06T10:00:00.000Z',
 };
 const admin = {
@@ -17,6 +18,7 @@ const admin = {
   email: 'admin@bugpilot.dev',
   role: 'ADMIN' as const,
   active: true,
+  isAgent: false,
   createdAt: '2026-12-06T10:00:00.000Z',
 };
 
@@ -36,7 +38,13 @@ function bug(status: string, assignee: { id: number; name: string; email: string
   };
 }
 
-function setup(detail: ReturnType<typeof bug>, actor: typeof developer | typeof admin = developer) {
+function setup(
+  detail: ReturnType<typeof bug>,
+  actor: typeof developer | typeof admin = developer,
+  users: unknown[] = [],
+  comments: unknown[] = [],
+  history: unknown[] = [],
+) {
   localStorage.setItem('bugpilot.token', `${actor.role.toLowerCase()}-token`);
   window.history.replaceState({}, '', '/bugs/42');
   vi.stubGlobal(
@@ -48,8 +56,11 @@ function setup(detail: ReturnType<typeof bug>, actor: typeof developer | typeof 
       if (path === '/api/bugs/42')
         return Promise.resolve(new Response(JSON.stringify(detail), { status: 200 }));
       if (path === '/api/bugs/42/comments')
-        return Promise.resolve(new Response('[]', { status: 200 }));
-      if (path === '/api/users') return Promise.resolve(new Response('[]', { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify(comments), { status: 200 }));
+      if (path === '/api/bugs/42/history')
+        return Promise.resolve(new Response(JSON.stringify(history), { status: 200 }));
+      if (path === '/api/users')
+        return Promise.resolve(new Response(JSON.stringify(users), { status: 200 }));
       return Promise.resolve(new Response('[]', { status: 200 }));
     }),
   );
@@ -133,5 +144,74 @@ describe('acciones del detalle según rol', () => {
 
     expect(await screen.findByText('Carlos Inactivo')).toBeInTheDocument();
     expect(screen.getAllByText('Ana Dev').length).toBeGreaterThan(1);
+  });
+
+  it('agrupa personas y agentes, y explica la revisión humana al elegir el agente', async () => {
+    const agent = {
+      id: 9,
+      name: 'Agente IA',
+      email: 'agente-ia@bugpilot.dev',
+      role: 'DEVELOPER' as const,
+      active: true,
+      isAgent: true,
+      createdAt: '2026-12-06T10:00:00.000Z',
+    };
+    const user = userEvent.setup();
+    setup(bug('ABIERTO', null), admin, [developer, agent]);
+
+    const selector = await screen.findByRole('combobox', { name: 'Responsable' });
+    expect(selector.querySelector('optgroup[label="Personas"]')).toBeInTheDocument();
+    expect(selector.querySelector('optgroup[label="Agentes IA"]')).toBeInTheDocument();
+    await user.selectOptions(selector, '9');
+
+    expect(screen.getByText('El Agente IA analizará y corregirá este bug automáticamente. Un administrador debe revisar y cerrar.')).toBeInTheDocument();
+    expect(screen.getAllByText('IA').length).toBeGreaterThan(0);
+    expect(document.querySelector('.lucide-bot')).toBeInTheDocument();
+  });
+
+  it('destaca comentarios e historial escritos por el agente', async () => {
+    const agent = {
+      id: 9,
+      name: 'Agente IA',
+      email: 'agente-ia@bugpilot.dev',
+      role: 'DEVELOPER' as const,
+      active: true,
+      isAgent: true,
+      createdAt: '2026-12-06T10:00:00.000Z',
+    };
+    const comment = {
+      id: 31,
+      bugId: 42,
+      body: 'Diagnóstico y pruebas completadas.',
+      author: agent,
+      createdAt: '2026-12-06T12:00:00.000Z',
+    };
+    const history = [
+      {
+        id: 32,
+        bugId: 42,
+        field: 'status',
+        oldValue: 'ABIERTO',
+        newValue: 'EN_PROGRESO',
+        user: agent,
+        createdAt: '2026-12-06T12:00:00.000Z',
+      },
+    ];
+    const user = userEvent.setup();
+    setup(bug('EN_PROGRESO', agent), admin, [agent], [comment], history);
+
+    const commentBody = await screen.findByText('Diagnóstico y pruebas completadas.');
+    expect(commentBody.closest('li')).toHaveClass('bg-violet-50');
+    expect(screen.getAllByText('IA').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('tab', { name: 'Historial' }));
+
+    expect(
+      await screen.findByText(
+        (_, element) =>
+          element?.tagName === 'P' &&
+          element.textContent?.includes('Estado: Abierto → En progreso') === true,
+      ),
+    ).toBeInTheDocument();
+    expect(document.querySelectorAll('.lucide-bot').length).toBeGreaterThan(1);
   });
 });

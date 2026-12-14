@@ -9,6 +9,7 @@ const developer = {
   email: 'ana@bugpilot.dev',
   role: 'DEVELOPER' as const,
   active: true,
+  isAgent: false,
   createdAt: '2026-12-06T10:00:00.000Z',
 };
 
@@ -113,5 +114,21 @@ describe('lista de bugs', () => {
       'href',
       '/bugs/new',
     );
+  });
+
+  it('muestra la identidad visual del agente cuando está asignado', async () => {
+    const agent = {
+      id: 9,
+      name: 'Agente IA',
+      email: 'agente-ia@bugpilot.dev',
+      isAgent: true,
+    };
+    setup('/bugs', () =>
+      jsonResponse({ data: [{ ...bug(1), assignee: agent }], page: 1, pageSize: 10, total: 1 }),
+    );
+
+    expect((await screen.findAllByText('Agente IA')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('IA').length).toBeGreaterThan(0);
+    expect(document.querySelector('.lucide-bot')).toBeInTheDocument();
   });
 });

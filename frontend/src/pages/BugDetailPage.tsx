@@ -27,6 +27,7 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { UserIdentity } from '../components/UserIdentity';
 import { formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../utils/labels';
 import {
   errorMessage,
@@ -61,9 +62,32 @@ function historyValue(field: string, value: string | null, users: User[]): strin
     return PRIORITY_LABELS[value as BugPriority];
   if (field === 'assigneeId' || field === 'assignee') {
     const id = Number(value);
-    return users.find((item) => item.id === id)?.name ?? `#${value}`;
+    const assignee = users.find((item) => item.id === id);
+    return assignee?.isAgent ? 'Agente IA' : assignee?.name ?? `#${value}`;
   }
   return value || '(vacío)';
+}
+
+function historyAgentValue(field: string, value: string | null, users: User[]) {
+  if (value === null || (field !== 'assigneeId' && field !== 'assignee')) return undefined;
+  const id = Number(value);
+  return users.find((item) => item.id === id && item.isAgent);
+}
+
+function HistoryValue({
+  field,
+  value,
+  users,
+  id,
+}: {
+  field: string;
+  value: string | null;
+  users: User[];
+  id: string;
+}) {
+  const agent = historyAgentValue(field, value, users);
+  if (agent) return <UserIdentity user={agent} />;
+  return <HistoryText id={id} value={historyValue(field, value, users)} />;
 }
 
 function HistoryText({ value, id }: { value: string; id: string }) {
@@ -95,17 +119,27 @@ function HistoryList({ history, users }: { history: HistoryEntry[]; users: User[
     <ol className="space-y-4">
       {history.map((entry) => {
         const label = HISTORY_FIELD_LABELS[entry.field] ?? entry.field;
-        const oldValue = historyValue(entry.field, entry.oldValue, users);
-        const newValue = historyValue(entry.field, entry.newValue, users);
         return (
           <li key={entry.id} className="border-l-2 border-gray-200 pl-4">
             <p className="text-sm text-gray-600">
               <time dateTime={entry.createdAt}>{formatDate(entry.createdAt)}</time> ·{' '}
-              {entry.user.name}
+              <UserIdentity user={entry.user} />
             </p>
             <p className="mt-1 font-medium">
-              {label}: <HistoryText id={`${entry.id}-old`} value={oldValue} /> →{' '}
-              <HistoryText id={`${entry.id}-new`} value={newValue} />
+              {label}:{' '}
+              <HistoryValue
+                id={`${entry.id}-old`}
+                field={entry.field}
+                value={entry.oldValue}
+                users={users}
+              />{' '}
+              →{' '}
+              <HistoryValue
+                id={`${entry.id}-new`}
+                field={entry.field}
+                value={entry.newValue}
+                users={users}
+              />
             </p>
           </li>
         );
@@ -598,9 +632,13 @@ export function BugDetailPage() {
   const assignOptions = [
     { value: '', label: 'Sin asignar' },
     ...users
-      .filter((item) => item.active)
-      .map((item) => ({ value: String(item.id), label: item.name })),
+      .filter((item) => item.active && !item.isAgent)
+      .map((item) => ({ value: String(item.id), label: item.name, group: 'Personas' })),
+    ...users
+      .filter((item) => item.active && item.isAgent)
+      .map((item) => ({ value: String(item.id), label: '🤖 Agente IA · IA', group: 'Agentes IA' })),
   ];
+  const selectedAssigneeUser = users.find((item) => item.id === Number(selectedAssignee));
 
   return (
     <div className="space-y-6">
@@ -661,11 +699,11 @@ export function BugDetailPage() {
           <dl className="space-y-3 text-sm">
             <div>
               <dt className="font-medium text-gray-600">Reportado por</dt>
-              <dd>{bug.reporter.name}</dd>
+              <dd><UserIdentity user={bug.reporter} /></dd>
             </div>
             <div>
               <dt className="font-medium text-gray-600">Asignado a</dt>
-              <dd>{bug.assignee?.name ?? 'Sin asignar'}</dd>
+              <dd>{bug.assignee ? <UserIdentity user={bug.assignee} /> : 'Sin asignar'}</dd>
             </div>
             <div>
               <dt className="font-medium text-gray-600">Creado</dt>
@@ -710,6 +748,12 @@ export function BugDetailPage() {
                 value={selectedAssignee}
                 onChange={(event) => setSelectedAssignee(event.target.value)}
               />
+              {selectedAssigneeUser?.isAgent && (
+                <div className="space-y-1 text-sm text-violet-900">
+                  <UserIdentity user={selectedAssigneeUser} />
+                  <p>El Agente IA analizará y corregirá este bug automáticamente. Un administrador debe revisar y cerrar.</p>
+                </div>
+              )}
               <Button
                 type="button"
                 loading={assigning}
@@ -772,9 +816,16 @@ export function BugDetailPage() {
           ) : comments.length ? (
             <ol className="space-y-4">
               {comments.map((comment) => (
-                <li key={comment.id} className="border-b border-gray-100 pb-4 last:border-0">
-                  <p className="text-sm text-gray-600">
-                    {comment.author.name} ·{' '}
+                <li
+                  key={comment.id}
+                  className={
+                    comment.author.isAgent
+                      ? 'rounded-md border border-violet-200 bg-violet-50 p-4 last:border-violet-200'
+                      : 'border-b border-gray-100 pb-4 last:border-0'
+                  }
+                >
+                  <p className="flex flex-wrap items-center gap-1.5 text-sm text-gray-600">
+                    <UserIdentity user={comment.author} /> ·{' '}
                     <time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
                   </p>
                   <p className="mt-2 whitespace-pre-wrap text-gray-900">{comment.body}</p>

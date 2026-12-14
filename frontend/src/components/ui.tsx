@@ -146,6 +146,7 @@ export function Textarea({
 export interface SelectOption {
   value: string;
   label: string;
+  group?: string;
 }
 
 export function Select({
@@ -180,11 +181,26 @@ export function Select({
         className={`field ${error ? 'border-critical' : ''} ${className}`}
       >
         {placeholder && <option value="">{placeholder}</option>}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+        {options
+          .filter((option) => !option.group)
+          .map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        {[...new Set(options.flatMap((option) => (option.group ? [option.group] : [])))].map(
+          (group) => (
+            <optgroup key={group} label={group}>
+              {options
+                .filter((option) => option.group === group)
+                .map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+            </optgroup>
+          ),
+        )}
       </select>
       {hint && (
         <p id={hintId} className="text-sm text-gray-600">
