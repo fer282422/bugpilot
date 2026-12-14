@@ -47,7 +47,7 @@
 | Auth | jsonwebtoken + bcryptjs | JWT 8h, contraseñas con hash |
 | Docs API | OpenAPI 3 (`openapi.yaml`) + swagger-ui-express | Spec `api.md` + Swagger en `/api/docs` |
 | Frontend | React 18 + Vite + TypeScript + React Router | Estándar |
-| UI | Tailwind CSS + Recharts (gráficas del dashboard) | Rápido de maquetar |
+| UI | Tailwind CSS + Recharts (gráficas del dashboard) + `lucide-react` (íconos) + `@fontsource/inter` (tipografía Inter) | Rápido de maquetar; identidad visual y modo oscuro aprobados (issue #13) |
 | Pruebas back | Vitest + Supertest | Unitarias (servicios) + integración (endpoints) |
 | Pruebas front | Vitest + React Testing Library | Componentes |
 | E2E | Playwright | Flujo completo en navegador |

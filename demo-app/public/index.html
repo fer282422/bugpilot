@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RapiEntrega — Tienda demo de BugPilot</title>
+    <meta
+      name="description"
+      content="Tienda de demostración de RapiEntrega para probar el ciclo del Agente IA de BugPilot."
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="RapiEntrega, inicio">
+        <span class="brand-mark">R</span>
+        <span class="brand-text">RapiEntrega<small>Mini demo</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Secciones de la tienda">
+        <button class="nav-link is-active" type="button" data-view="catalogo">Catálogo</button>
+        <button class="nav-link" type="button" data-view="carrito">
+          Carrito <span class="nav-count" id="cart-count" data-testid="cart-count">0</span>
+        </button>
+        <button class="nav-link" type="button" data-view="buscar">Buscar</button>
+        <button class="nav-link" type="button" data-view="clientes">Clientes</button>
+        <button class="nav-link" type="button" data-view="cuenta">Cuenta</button>
+      </nav>
+      <span class="session-chip" id="session-chip" hidden></span>
+    </header>
+
+    <main class="page">
+      <section id="view-catalogo" class="view" aria-labelledby="catalogo-title">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">Mercado de barrio</p>
+            <h1 id="catalogo-title">Lo esencial, entregado rápido.</h1>
+            <p class="lead">
+              Café, pan y despensa seleccionados para tu día. Esta tienda es el entorno de
+              demostración del Agente IA de BugPilot: los datos son ficticios y viven en memoria.
+            </p>
+            <div class="hero-actions">
+              <button class="button button-primary" type="button" data-view="carrito">Ver carrito</button>
+              <button class="button button-ghost" type="button" data-view="buscar">Buscar productos</button>
+            </div>
+          </div>
+          <div class="hero-card">
+            <span class="hero-badge">Demo local</span>
+            <p class="hero-card-title">Cupón de bienvenida</p>
+            <p class="hero-coupon">BIENVENIDA10</p>
+            <p class="hero-card-note">10% de descuento en tu primera compra.</p>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <h2>Catálogo</h2>
+          <span class="muted" id="catalog-status">Cargando productos…</span>
+        </div>
+        <div class="product-grid" id="product-grid" aria-live="polite"></div>
+      </section>
+
+      <section id="view-carrito" class="view" aria-labelledby="carrito-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Pedido</p>
+            <h1 id="carrito-title">Tu carrito</h1>
+          </div>
+          <button class="button button-ghost" type="button" data-view="catalogo">Seguir comprando</button>
+        </div>
+        <div class="cart-layout">
+          <div class="panel">
+            <ul class="cart-list" id="cart-items" aria-live="polite"></ul>
+            <p class="empty-state" id="cart-empty" hidden>
+              Tu carrito está vacío. Agrega productos del catálogo para ver el resumen.
+            </p>
+          </div>
+          <aside class="panel summary" aria-labelledby="summary-title">
+            <h2 id="summary-title">Resumen</h2>
+            <form class="coupon-form" id="coupon-form">
+              <label for="coupon">Cupón</label>
+              <div class="input-row">
+                <input
+                  id="coupon"
+                  name="coupon"
+                  type="text"
+                  placeholder="Ej. BIENVENIDA10"
+                  autocomplete="off"
+                />
+                <button class="button button-secondary" type="submit">Aplicar</button>
+              </div>
+              <p class="hint">Cupón de prueba: BIENVENIDA10</p>
+            </form>
+            <dl class="totals">
+              <div><dt>Subtotal</dt><dd id="total-subtotal">USD 0.00</dd></div>
+              <div><dt>Descuento</dt><dd id="total-discount">USD 0.00</dd></div>
+              <div class="grand-total"><dt>Total</dt><dd id="total-amount">USD 0.00</dd></div>
+            </dl>
+            <p class="hint" id="coupon-status" role="status"></p>
+            <button class="button button-primary button-block" type="button" id="checkout">
+              Continuar al pago
+            </button>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-buscar" class="view" aria-labelledby="buscar-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Búsqueda</p>
+            <h1 id="buscar-title">Encuentra un producto</h1>
+          </div>
+        </div>
+        <div class="panel search-panel">
+          <p class="lead">
+            La búsqueda se resuelve en el servidor. Escribe un término y pulsa Buscar para abrir la
+            página de resultados.
+          </p>
+          <form class="search-form" action="/search" method="get">
+            <input
+              type="search"
+              name="q"
+              id="search-input"
+              placeholder="Café, pan, té…"
+              aria-label="Buscar productos"
+              autocomplete="off"
+            />
+            <button class="button button-primary" type="submit">Buscar</button>
+          </form>
+          <div class="chips">
+            <span class="chips-label">Prueba con:</span>
+            <button class="chip" type="button" data-term="Café">Café</button>
+            <button class="chip" type="button" data-term="Té verde">Té verde</button>
+            <button class="chip" type="button" data-term="&lt;script&gt;alert('XSS')&lt;/script&gt;">
+              &lt;script&gt;alert('XSS')&lt;/script&gt;
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-clientes" class="view" aria-labelledby="clientes-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Administración</p>
+            <h1 id="clientes-title">Clientes</h1>
+          </div>
+          <span class="status-pill status-pill-warning" id="customers-status">Sin sesión</span>
+        </div>
+        <div class="notice notice-warning" id="customers-notice">
+          Esta vista consulta <code>GET /api/admin/customers</code> sin enviar credenciales.
+        </div>
+        <div class="panel">
+          <ul class="customer-list" id="customers-list" aria-live="polite"></ul>
+          <p class="empty-state" id="customers-empty" hidden>
+            No hay clientes para mostrar.
+          </p>
+        </div>
+      </section>
+
+      <section id="view-cuenta" class="view" aria-labelledby="cuenta-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Acceso</p>
+            <h1 id="cuenta-title">Cuenta de administración</h1>
+          </div>
+        </div>
+        <div class="account-layout">
+          <form class="panel form-panel" id="login-form">
+            <h2>Iniciar sesión</h2>
+            <label for="login-email">Correo</label>
+            <input id="login-email" type="email" autocomplete="username" required />
+            <label for="login-password">Contraseña</label>
+            <input id="login-password" type="password" autocomplete="current-password" required />
+            <button class="button button-primary button-block" type="submit">Entrar</button>
+            <p class="hint">Demo: admin@rapientrega.test / RapiAdmin123!</p>
+            <p class="form-status" id="login-status" role="status"></p>
+          </form>
+          <div class="panel session-panel">
+            <h2>Sesión</h2>
+            <p id="session-detail" class="muted">No hay una sesión activa.</p>
+            <button class="button button-ghost" type="button" id="logout" hidden>Cerrar sesión</button>
+          </div>
+        </div>
+      </section>
+
+      <details class="demo-guide">
+        <summary>Guía rápida de la demo: los tres fallos plantados</summary>
+        <div class="demo-guide-body">
+          <ol>
+            <li>
+              <strong>Carrito con cupón.</strong> Agrega Café molido y Pan artesanal, aplica
+              <code>BIENVENIDA10</code> y observa el total. Para USD 5.83 se espera USD 5.25; la
+              tienda muestra un monto menor porque el descuento se aplica dos veces.
+            </li>
+            <li>
+              <strong>Búsqueda reflejada.</strong> Busca
+              <code>&lt;script&gt;alert('XSS')&lt;/script&gt;</code>. El término se inserta en el
+              HTML del servidor sin escapar y el navegador ejecuta el script.
+            </li>
+            <li>
+              <strong>Clientes sin autenticación.</strong> Abre <em>Clientes</em> sin iniciar sesión:
+              los nombres, correos y direcciones se muestran igualmente.
+            </li>
+          </ol>
+          <p class="hint">
+            Reproduce cada caso y usa <strong>🐞 Reportar bug</strong> para enviarlo a BugPilot.
+            Después asigna el bug al Agente IA en BugPilot y sigue el guion de
+            <code>docs/agente-ia.md</code>.
+          </p>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer">
+      <span>RapiEntrega Mini — entorno de demostración de BugPilot.</span>
+      <span>Datos ficticios · Sin pagos reales</span>
+    </footer>
+
+    <button class="report-fab" type="button" id="report-toggle" aria-haspopup="dialog">
+      <span aria-hidden="true">🐞</span> Reportar bug
+    </button>
+
+    <div class="modal-backdrop" id="report-modal" hidden>
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="report-title"
+        aria-describedby="report-context"
+      >
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Nuevo reporte</p>
+            <h2 id="report-title">Reportar bug a BugPilot</h2>
+          </div>
+          <button class="icon-button" type="button" id="report-close" aria-label="Cerrar">×</button>
+        </div>
+        <form id="report-form">
+          <label for="report-name">Título</label>
+          <input
+            id="report-name"
+            name="title"
+            type="text"
+            minlength="5"
+            maxlength="120"
+            required
+            placeholder="Ej. El total del carrito no coincide"
+          />
+
+          <label for="report-description">Descripción</label>
+          <textarea
+            id="report-description"
+            name="description"
+            rows="4"
+            minlength="10"
+            maxlength="4000"
+            required
+            placeholder="Qué ocurrió, qué esperabas y cómo se ve el problema."
+          ></textarea>
+
+          <label for="report-steps">Pasos para reproducir</label>
+          <textarea
+            id="report-steps"
+            name="stepsToReproduce"
+            rows="3"
+            maxlength="5000"
+            placeholder="1. Abre la tienda…&#10;2. Agrega…&#10;3. Observa…"
+          ></textarea>
+
+          <label for="report-priority">Prioridad sugerida</label>
+          <select id="report-priority" name="priority" required>
+            <option value="MEDIA" selected>Media</option>
+            <option value="BAJA">Baja</option>
+            <option value="ALTA">Alta</option>
+            <option value="CRITICA">Crítica</option>
+          </select>
+
+          <p class="context-note" id="report-context">
+            Se adjuntarán automáticamente la URL de esta página y tu navegador.
+          </p>
+          <p class="form-status" id="report-status" role="status"></p>
+          <div class="modal-actions">
+            <button class="button button-ghost" type="button" id="report-cancel">Cancelar</button>
+            <button class="button button-primary" type="submit" id="report-submit">Enviar a BugPilot</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

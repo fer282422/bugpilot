@@ -10,10 +10,12 @@ BugPilot es una aplicación web de tres piezas que se ejecutan localmente (MVP s
 
 | Pieza | Tecnología | Responsabilidad |
 |---|---|---|
-| **Frontend** (`frontend/`) | React 18 + Vite + TypeScript + React Router + Tailwind + Recharts | SPA: pantallas de login, dashboard, lista/detalle de bugs y administración de usuarios. Solo presenta datos y oculta acciones según rol (ayuda de UX, **no** es la autorización). |
+| **Frontend** (`frontend/`) | React 18 + Vite + TypeScript + React Router + Tailwind + Recharts + `lucide-react` (íconos) + `@fontsource/inter` (tipografía Inter) | SPA: pantallas de login, dashboard, lista/detalle de bugs y administración de usuarios. Solo presenta datos y oculta acciones según rol (ayuda de UX, **no** es la autorización). |
 | **Backend** (`backend/`) | Node 22 + Express 4 + TypeScript + Zod + Prisma | API REST JSON bajo `/api`. Autenticación JWT, autorización por rol, validación, **reglas de negocio**, historial y Swagger UI en `/api/docs`. |
 | **Base de datos** | SQLite (archivo local) vía Prisma | Persistencia de usuarios, bugs, comentarios e historial. |
-| **MCP server** (`mcp-server/`, opcional M7) | `@modelcontextprotocol/sdk`, transporte stdio | Expone la API REST como herramientas para agentes de IA (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`). Es un **cliente más** de la API; no accede a la BD. |
+| **MCP server** (`mcp-server/`, opcional M7) | `@modelcontextprotocol/sdk`, transporte stdio | Expone la API REST como herramientas (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`, `list_users`). Es un **cliente más** de la API; no accede a la BD. `BUGPILOT_TOOLS` (opcional, lista separada por comas) restringe las herramientas registradas. Para Triage Bot, OpenCode y Claude Code permiten solo `list_bugs`, `get_bug`, `add_comment`, `get_stats` y `list_users` —sin `create_bug`—; el agente solo comenta y las decisiones de prioridad, asignación y estado quedan en manos humanas. |
+| **Agent worker** (`agent-worker/`, componente futuro) | Node 22 + TypeScript; cliente REST de BugPilot y herramientas Git | Detecta bugs abiertos asignados a la cuenta Agente IA, actúa con su JWT, revisa y corrige solo `demo-app/`, ejecuta sus pruebas y abre un PR. No hace merge ni cierra bugs (RN-15..RN-20). |
+| **App de demostración** (`demo-app/`) | Node 22 + Express 4 + TypeScript + Vitest + Supertest; datos en memoria | App pequeña con catálogo, carrito, búsqueda HTML y login; contiene exactamente tres fallos documentados para probar el ciclo del agente. Tiene `package.json` propio y no usa base de datos. |
 
 Principios:
 
@@ -27,7 +29,7 @@ Principios:
 ```mermaid
 flowchart LR
   subgraph Cliente
-    U["Usuario: ADMIN / DEVELOPER"] --> SPA["React SPA<br/>Vite + Tailwind + Recharts"]
+    U["Usuario: ADMIN / DEVELOPER"] --> SPA["React SPA<br/>Vite + Tailwind + Recharts + lucide-react"]
   end
 
   SPA -- "REST/JSON + Authorization: Bearer JWT" --> R

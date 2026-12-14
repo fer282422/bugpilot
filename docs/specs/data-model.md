@@ -1,7 +1,7 @@
 # Modelo de datos — BugPilot
 
 > Estado: **propuesta** (issue #3). Implementación: `backend/prisma/schema.prisma` (debe corresponder exactamente a la sección 6 de este documento).
-> Reglas de referencia: RN-01..RN-14 (`docs/specs/business-rules.md`).
+> Reglas de referencia: RN-01..RN-20 (`docs/specs/business-rules.md`).
 
 ## 1. Diagrama entidad-relación
 
@@ -21,6 +21,7 @@ erDiagram
     string passwordHash
     string role "ADMIN|DEVELOPER"
     boolean active
+    boolean isAgent "default false"
     datetime createdAt
   }
   BUG {
@@ -71,6 +72,7 @@ Cardinalidades:
 | `passwordHash` | `String` | Obligatorio; hash bcrypt (contraseña en claro ≥ 8, RN-13) | Nunca se expone por la API. |
 | `role` | `String` | `ADMIN` \| `DEVELOPER` (constantes + Zod); default `DEVELOPER` | Rol (RN-01). |
 | `active` | `Boolean` | Default `true` | `false` = no puede iniciar sesión ni ser asignado (RN-02). |
+| `isAgent` | `Boolean` | Default `false`; `true` solo para la cuenta sistema Agente IA (RN-15) | Distingue al agente sin agregar un rol. Se incluye en toda respuesta pública de usuario; no es escribible por API. |
 | `createdAt` | `DateTime` | Default `now()` | Fecha de alta. |
 
 ### 2.2 `Bug`
@@ -106,12 +108,12 @@ Cardinalidades:
 | `id` | `Int` | PK, autoincremental | Identificador. |
 | `bugId` | `Int` | FK → `Bug.id`, obligatorio | Bug afectado. |
 | `userId` | `Int` | FK → `User.id`, obligatorio | Quién hizo el cambio. |
-| `field` | `String` | `status` \| `priority` \| `assigneeId` \| `title` \| `description` (RN-10) | Campo modificado. |
+| `field` | `String` | `status` \| `priority` \| `assigneeId` \| `title` \| `description` \| `stepsToReproduce` (RN-10) | Campo modificado. |
 | `oldValue` | `String?` | Nullable | Valor anterior serializado como texto (`null` si no había, p. ej. sin asignado). |
 | `newValue` | `String?` | Nullable | Valor nuevo serializado como texto (`null` al desasignar). |
 | `createdAt` | `DateTime` | Default `now()` | Fecha del cambio. |
 
-Serialización de valores: `status`/`priority` → el código (`"ABIERTO"`); `assigneeId` → el id como texto (`"3"`); `title`/`description` → el texto completo. La API enriquece la respuesta del historial con el nombre del usuario que hizo el cambio; el front resuelve el nombre del asignado a partir de `GET /users`.
+Serialización de valores: `status`/`priority` → el código (`"ABIERTO"`); `assigneeId` → el id como texto (`"3"`); `title`/`description`/`stepsToReproduce` → el texto completo. Para `stepsToReproduce`, `oldValue` o `newValue` es `null` al borrar o cuando el valor anterior no existía. La API enriquece la respuesta del historial con el nombre del usuario que hizo el cambio; el front resuelve el nombre del asignado a partir de `GET /users`.
 
 ## 3. Índices
 
@@ -176,6 +178,8 @@ model User {
   /// "ADMIN" | "DEVELOPER" (SQLite no soporta enum)
   role         String   @default("DEVELOPER")
   active       Boolean  @default(true)
+  /// Cuenta especial de automatización (RN-15); no editable por clientes.
+  isAgent      Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   reportedBugs   Bug[]        @relation("BugReporter")
@@ -232,7 +236,7 @@ model BugHistory {
   id        Int      @id @default(autoincrement())
   bugId     Int
   userId    Int
-  /// "status" | "priority" | "assigneeId" | "title" | "description"
+  /// "status" | "priority" | "assigneeId" | "title" | "description" | "stepsToReproduce"
   field     String
   oldValue  String?
   newValue  String?
@@ -247,6 +251,6 @@ model BugHistory {
 
 Variables de entorno relacionadas: `DATABASE_URL="file:./dev.db"` (desarrollo) y `DATABASE_URL="file:./test.db"` (pruebas).
 
-## 7. Datos semilla (referencia para el issue #12)
+## 7. Datos semilla (referencia para el issue #33)
 
-1 ADMIN, 3 DEVELOPER (uno de ellos inactivo para probar RN-02) y ~20 bugs que cubran todos los estados y prioridades, con comentarios e historial coherentes con sus estados.
+1 ADMIN, 3 DEVELOPER humanos (uno inactivo para probar RN-02), y `Agente IA` (`agente-ia@bugpilot.dev`, `DEVELOPER`, `isAgent = true`). El seed mantiene sus usuarios y bugs idempotentemente. Además de los bugs generales de demo, crea exactamente 3 bugs `ABIERTO`, sin asignado, cuyo título, descripción y pasos coinciden con `demo-app/PLANTED_BUGS.md` para permitir la asignación manual al agente. Cada respuesta pública de usuario, incluyendo referencias embebidas como reporter, assignee, author e history user, incluye `isAgent`.

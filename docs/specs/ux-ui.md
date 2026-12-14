@@ -1,7 +1,9 @@
 # Especificación UX/UI — BugPilot
 
-> **Issue:** #4 · **Autor:** agente `frontend-dev` · **Estado:** borrador para aprobación del director humano
+> **Issue:** #4 · **Autor:** agente `frontend-dev` · **Estado:** aprobada por el director del proyecto
 > **Fuentes de verdad:** `PLAN.md` §1, §5.1 (RN-01..RN-14), §5.3 (endpoints), §5.5 (pantallas). Ante cualquier contradicción con `business-rules.md` o `api.md`, **ganan esos documentos** y este archivo se actualiza.
+>
+> **Aprobación de mejoras visuales nivel 2 (issue #13):** el director del proyecto aprobó el **6 de diciembre de 2026** las mejoras de menú lateral con íconos, modo oscuro, logo, tarjetas, estados vacíos y animaciones, incluidas las dependencias `lucide-react` y `@fontsource/inter`. La propuesta completa está en [`docs/design/ui-review.md`](../design/ui-review.md).
 
 > **Nota importante (seguridad):** ocultar o deshabilitar botones según el rol es **solo UX**. La autorización real vive en el **backend** (middleware `requireRole` + validaciones en los services). El frontend **no** replica reglas de negocio como fuente de verdad: si el backend rechaza una acción (401/403/409), la UI muestra el mensaje que devuelve el backend (`error.message`, formato RN-14) y no asume que la acción se hizo.
 
@@ -11,7 +13,7 @@
 
 | Principio | Cómo se aplica |
 |---|---|
-| **Simple** | Una tarea principal por pantalla. Máximo una acción primaria visible (botón azul). Sin animaciones decorativas. |
+| **Simple** | Una tarea principal por pantalla. Máximo una acción primaria visible (botón azul). Animaciones solo de retroalimentación (120–180 ms) y desactivadas con `prefers-reduced-motion`. |
 | **Claro** | Estado y prioridad siempre visibles como badges con **texto** (nunca solo color). Mensajes de error que dicen qué pasó y qué hacer. |
 | **Accesible** | WCAG 2.1 AA: contraste ≥ 4.5:1 en texto, foco visible, todo operable con teclado, `label` en todos los campos (ver §7). |
 | **En español** | Toda la UI en español (es-PA). Los valores técnicos (`EN_PROGRESO`) se muestran con etiqueta legible ("En progreso"). Fechas con `Intl.DateTimeFormat('es-PA')`, p. ej. "6 dic 2026, 14:30". |
@@ -22,37 +24,44 @@
 
 ## 2. Guía visual
 
-### 2.1 Paleta base (clases Tailwind)
+### 2.1 Paleta base (tokens semánticos)
 
-| Uso | Clase | Notas de contraste |
-|---|---|---|
-| Fondo de la app | `bg-gray-50` | — |
-| Superficies (cards, tablas, modales) | `bg-white` + `border border-gray-200` | — |
-| Texto principal | `text-gray-900` | 17.7:1 sobre blanco |
-| Texto secundario | `text-gray-600` | 7.6:1 sobre blanco (no usar `gray-400` para texto) |
-| Primario (acciones) | `bg-blue-700 hover:bg-blue-800 text-white` | 6.7:1 |
-| Peligro (cerrar bug, desactivar) | `bg-red-700 hover:bg-red-800 text-white` | 6.5:1 |
-| Éxito (toast) | `bg-green-50 text-green-800 border-green-300` | ≥ 7:1 |
-| Error (texto de campo / alerta) | `text-red-700`, alerta `bg-red-50 text-red-800 border-red-300` | ≥ 6:1 |
-| Anillo de foco | `focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2` | Visible sobre blanco y gris |
+Los colores viven como **tokens CSS** en `frontend/src/styles.css` y se exponen como utilidades de Tailwind (`bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-accent`, `text-on-accent`, etc.). Cada token tiene valor en tema claro y oscuro, de modo que ninguna pantalla codifica un color fijo. Los pares de texto/fondo y sus ratios WCAG están verificados en [`docs/design/ui-review.md`](../design/ui-review.md).
+
+| Token | Tema claro | Tema oscuro | Uso |
+|---|---|---|---|
+| `canvas` | `#F5F8FC` | `#101B2B` | Fondo de la app |
+| `surface` | `#FFFFFF` | `#15263C` | Superficies (cards, tablas, modales, barra lateral) |
+| `subtle` | `#EDF3FA` | `#1A2E48` | Fondos suaves, hover de navegación |
+| `ink` | `#14243A` | `#E9F1FF` | Texto principal |
+| `muted` | `#42566F` | `#B7C7DA` | Texto secundario (nunca usar un tono más claro para texto) |
+| `line` | `#D9E3EF` | `#354B65` | Bordes decorativos y separadores |
+| `control-border` | `#788BA3` | `#7891AD` | Borde de controles (≥ 3:1) |
+| `accent` / `on-accent` | `#1649B7` / `#FFFFFF` | `#9DC6FF` / `#10213A` | Acción primaria, enlaces activos, foco |
+| `critical` / `critical-bg` | `#8F251E` / `#FFE6E2` | `#FFC9C2` / `#522B2D` | Peligro, error, prioridad Crítica |
+| `warning` / `warning-bg` | `#744800` / `#FFF0C2` | `#FFE1A0` / `#4D3B1D` | Advertencia, prioridad Media |
+| Foco visible | `outline: 2px solid var(--focus)` + `outline-offset: 2px` | igual | Visible en ambos temas |
+
+- Radios: 6 px en controles (`rounded-control`), 12 px en tarjetas (`rounded-panel`), 999 px en badges (`rounded-badge`).
+- Sombras: tarjeta `0 1px 3px rgba(16,33,58,.08)` y superposición (menú/modal) `0 12px 32px rgba(16,33,58,.16)`; en oscuro se prioriza el borde visible sobre la sombra. La sombra nunca es el único indicador de foco.
 
 ### 2.2 Badges de estado (forma: píldora `rounded-full`)
 
-| Valor (API) | Etiqueta UI | Clases Tailwind | Contraste aprox. |
+| Valor (API) | Etiqueta UI | Clases Tailwind (tokens) | Contraste claro / oscuro |
 |---|---|---|---|
-| `ABIERTO` | Abierto | `bg-blue-100 text-blue-800` | 8.2:1 |
-| `EN_PROGRESO` | En progreso | `bg-violet-100 text-violet-800` | 8.0:1 |
-| `RESUELTO` | Resuelto | `bg-green-100 text-green-800` | 6.6:1 |
-| `CERRADO` | Cerrado | `bg-gray-200 text-gray-800` | 10.4:1 |
+| `ABIERTO` | Abierto | `bg-open-bg text-open` | 7,30:1 / 8,32:1 |
+| `EN_PROGRESO` | En progreso | `bg-progress-bg text-progress` | 6,45:1 / 8,38:1 |
+| `RESUELTO` | Resuelto | `bg-resolved-bg text-resolved` | 6,42:1 / 8,51:1 |
+| `CERRADO` | Cerrado | `bg-neutral-bg text-neutral` | 6,09:1 / 7,11:1 |
 
 ### 2.3 Badges de prioridad (forma: rectángulo `rounded-md` con punto `●` a la izquierda)
 
-| Valor (API) | Etiqueta UI | Clases Tailwind | Contraste aprox. |
+| Valor (API) | Etiqueta UI | Clases Tailwind (tokens) | Contraste claro / oscuro |
 |---|---|---|---|
-| `BAJA` | Baja | `bg-slate-100 text-slate-700` | 9.0:1 |
-| `MEDIA` | Media | `bg-yellow-100 text-yellow-800` | 6.0:1 |
-| `ALTA` | Alta | `bg-orange-100 text-orange-800` | 5.9:1 |
-| `CRITICA` | Crítica | `bg-red-700 text-white font-semibold` | 6.5:1 |
+| `BAJA` | Baja | `bg-neutral-bg text-neutral` | 6,09:1 / 7,11:1 |
+| `MEDIA` | Media | `bg-warning-bg text-warning` | 6,93:1 / 8,44:1 |
+| `ALTA` | Alta | `bg-high-bg text-high` | ≥ 4,5:1 / ≥ 4,5:1 |
+| `CRITICA` | Crítica | `bg-critical-bg text-critical font-semibold` | 7,21:1 / 8,26:1 |
 
 - Estado y prioridad usan **formas distintas** (píldora vs. rectángulo con punto) para no depender solo del color.
 - Las etiquetas se definen en un único mapa compartido del front (`STATUS_LABELS`, `PRIORITY_LABELS`) a partir de las constantes `ABIERTO…`, `BAJA…`.
@@ -60,16 +69,19 @@
 
 ### 2.4 Tipografía
 
-- Fuente del sistema: `font-sans` (stack por defecto de Tailwind). Tamaño base 16 px (`text-base`).
-- Títulos de página: `text-2xl font-semibold`. Títulos de sección/card: `text-lg font-semibold`. Texto de tabla y formularios: `text-sm`/`text-base`. Badges: `text-xs font-medium`.
-- Interlineado por defecto de Tailwind; descripciones largas con `whitespace-pre-wrap` para respetar saltos de línea.
+- Familia **Inter** (`@fontsource/inter`), con `system-ui, sans-serif` como respaldo; se carga en `frontend/src/main.tsx` y se declara en `fontFamily.sans` de Tailwind.
+- Cuerpo 16/24 px; ayuda y metadatos 14/20 px; título de página 28/34 px en escritorio y 24/30 px en móvil (`text-page` / `text-page-sm`); métricas del dashboard 32/38 px (`text-metric`) con cifras tabulares.
+- Pesos 400, 500 y 600. Títulos de página `font-semibold tracking-tight`; texto de tabla y formularios `text-sm`/`text-base`; badges `text-xs font-medium`.
+- Interlineado por defecto de Tailwind; descripciones largas con `whitespace-pre-wrap` para respetar saltos de línea. No se usa tamaño pequeño para información esencial.
 
 ### 2.5 Espaciado y layout
 
 - Escala Tailwind de 4 px. Padding de página `p-4 md:p-6`; separación entre secciones `space-y-6`; dentro de cards `p-4`; entre campos de formulario `space-y-4`.
 - Ancho máximo del contenido `max-w-6xl mx-auto`; formularios `max-w-2xl`.
 - Breakpoints: móvil `< md` (768 px), escritorio `≥ md`.
-- **Layout autenticado:** barra superior con logo "BugPilot", navegación (Dashboard, Bugs, Usuarios* solo ADMIN), nombre del usuario + badge de rol y botón "Cerrar sesión". En móvil la navegación se colapsa en un botón "Menú" (`aria-expanded`).
+- **Layout autenticado:** barra lateral fija de 240 px en escritorio (`bg-surface`, borde derecho) con logo + nombre "BugPilot", navegación con íconos y etiquetas (Dashboard, Bugs, Usuarios* solo ADMIN), estado activo inequívoco y, al pie, selector de tema y botón "Cerrar sesión". La cabecera del área de trabajo identifica al usuario conectado con nombre y rol en escritorio y móvil.
+- **Móvil (< md):** la cabecera muestra logo, usuario conectado y botón "Menú" (`aria-expanded`, `aria-controls="nav-principal"`), que abre el mismo menú como **panel deslizante** desde la izquierda con fondo atenuado; se comporta como diálogo modal (§2.7 y §7). En escritorio la cabecera mantiene la identidad del usuario sobre el contenido.
+- Ancho máximo del contenido `max-w-7xl`; las tarjetas usan `rounded-panel` y `shadow-card`.
 
 ### 2.6 Componentes base
 
@@ -79,7 +91,7 @@
 | `Input` / `Textarea` | `label` (obligatorio), `error`, `hint`, `required`, `maxLength` | `label` asociado por `htmlFor`/`id`. Error debajo en `text-red-700` con `aria-describedby` y `aria-invalid="true"`. Contador de caracteres opcional (`hint`). |
 | `Select` | `label`, `options`, `placeholder`, `error` | `<select>` nativo (accesible por defecto). |
 | `Badge` | `kind: status \| priority`, `value` | Renderiza etiqueta legible + `aria-label` (§7). |
-| `Card` | `title?`, `children` | Contenedor `bg-white rounded-lg border shadow-sm p-4`. |
+| `Card` | `title?`, `children` | Contenedor `panel` (`bg-surface rounded-panel border border-line shadow-card p-4`). |
 | `Table` | `columns`, `rows`, `caption` | `<table>` semántica con `<caption class="sr-only">` y `<th scope="col">`. En móvil se renderiza como lista de `Card` (§8). |
 | `Modal` | `title`, `open`, `onClose` | `role="dialog"`, `aria-modal="true"`, `aria-labelledby`; atrapa el foco, `Esc` cierra, al cerrar devuelve el foco al botón que lo abrió. |
 | `Tabs` | `tabs: {id,label}[]` | Patrón WAI-ARIA: `role="tablist"/"tab"/"tabpanel"`, flechas ←/→ para cambiar pestaña. |
@@ -87,6 +99,16 @@
 | `EmptyState` | `title`, `description`, `action?` | Ícono neutro + texto + acción opcional (p. ej. "Crear el primer bug"). |
 | `Spinner` | `label` | `role="status"` con texto oculto "Cargando…". |
 | `ErrorAlert` | `message`, `onRetry?` | `role="alert"`, botón "Reintentar" cuando aplique. |
+
+### 2.7 Identidad visual y temas
+
+Resumen operativo de [`docs/design/ui-review.md`](../design/ui-review.md) (identidad «torre de control»), aprobado el 6 de diciembre de 2026.
+
+- **Logo:** símbolo SVG de rumbo con cuerpo de insecto (`frontend/src/components/Logo.tsx`), cuadrado de 48×48 con esquinas de 12 px sobre `#1649B7`. Se usa entre 32 y 48 px siempre acompañado del texto real «BugPilot»; como acompaña al nombre, el SVG es decorativo (`aria-hidden="true"`) y el enlace lleva su propio nombre accesible.
+- **Iconos:** `lucide-react`, trazo de 2 px y tamaño 20 px. Dashboard `LayoutDashboard`, Bugs `Bug`, Usuarios `Users`, nuevo `Plus`, tema `Sun`/`Moon`. Los iconos decorativos llevan `aria-hidden="true"` y la acción siempre conserva texto o nombre accesible.
+- **Modo oscuro:** toggle accesible en el pie de la barra lateral (`aria-pressed`, nombre «Modo oscuro»). La preferencia inicial es la del sistema (`prefers-color-scheme`); al pulsar el toggle se guarda la elección explícita en `localStorage` (`bugpilot-theme`) y se aplica la clase `dark` en `<html>`. Un cambio del sistema solo se sigue mientras no exista elección guardada. Se actualiza `<meta name="theme-color">` y `color-scheme`.
+- **Componentes y superficies:** tarjetas, tablas y modales comparten `panel` (radio 12 px, borde `line`, `shadow-card`); controles con radio 6 px; badges 999 px. Los estados vacíos usan un icono Lucide discreto, título, explicación breve y acción solo si existe (§2.6 `EmptyState`).
+- **Movimiento:** transiciones de color y elevación de 120–160 ms; expansión del menú de 180 ms como máximo; sin desplazamientos innecesarios. Todo el movimiento no esencial se desactiva con `prefers-reduced-motion` y nunca es el único portador de información.
 
 ---
 
@@ -205,32 +227,26 @@ flowchart TD
 
 **Objetivo:** dar una visión rápida del estado del proyecto y del trabajo propio.
 
+> El diagrama muestra el contenido a la derecha de la barra lateral descrita en §2.5 (logo, navegación con iconos y cuenta al pie).
+
 ```
-+------------------------------------------------------------------+
-| BugPilot   Dashboard  Bugs  Usuarios*        Ana (ADMIN) [Salir] |
-+------------------------------------------------------------------+
-| Dashboard                                          [+ Nuevo bug] |
-|                                                                  |
-| +-------------+ +-------------+ +----------------+ +-------------+|
-| | Total       | | Abiertos    | | Críticos       | | Asignados   ||
-| |    42       | |    12       | | abiertos  3    | | a mí   5    ||
-| +-------------+ +-------------+ +----------------+ +-------------+|
-|                                                                  |
-| +------------------------------+ +-----------------------------+ |
-| | Bugs por estado              | | Bugs por prioridad          | |
-| |  ##                          | |        .---.                | |
-| |  ##  ##                      | |      /  o  \   ● Baja  10   | |
-| |  ##  ##  ##  ##              | |      \     /   ● Media 15   | |
-| |  Abi EnP Res Cer             | |        '---'   ● Alta   9   | |
-| +------------------------------+ |                ● Crítica 8  | |
-|                                  +-----------------------------+ |
-| Últimos bugs                                                     |
-| +--------------------------------------------------------------+ |
-| | #42 Error al guardar perfil   [Abierto] [● Crítica]  hace 2h | |
-| | #41 Botón desalineado         [En progreso] [● Baja] hace 5h | |
-| | ... (5 filas)                                                | |
-| +--------------------------------------------------------------+ |
-+------------------------------------------------------------------+
++---------------+------------------------------------------------+
+|[logo] BugPilot| Dashboard                       [+ Nuevo bug]  |
+|               |                                                |
+|> Dashboard    | +-------------+ +-------------+ +-------------+|
+|  Bugs         | | Total 42    | | Abiertos 12 | | Críticos 3  ||
+|  Usuarios*    | +-------------+ +-------------+ +-------------+|
+|               | +-------------+ +---------------------------+  |
+|[Modo oscuro]  | | Asignados 5 | | Bugs por estado           |  |
+|Ana (ADMIN)    | +-------------+ |  ##  ##  ##  ##           |  |
+|[Salir]        |                 |  Abi EnP Res Cer          |  |
+|               |                 +---------------------------+  |
+|               | Últimos bugs                                   |
+|               | +-------------------------------------------+  |
+|               | | #42 Error al guardar perfil [Abierto]...  |  |
+|               | | #41 Botón desalineado      [En prog.]...  |  |
+|               | +-------------------------------------------+  |
++---------------+------------------------------------------------+
 ```
 
 | Aspecto | Detalle |
@@ -581,6 +597,7 @@ sequenceDiagram
 - **Errores de formulario:** `aria-invalid="true"` + `aria-describedby` al mensaje; al enviar con errores, el foco va al primer campo inválido. Los errores globales usan `role="alert"`.
 - **Foco visible:** nunca se elimina el `outline` sin reemplazo; se usa `focus-visible:ring-2 ring-blue-600 ring-offset-2` en botones, enlaces, inputs, pestañas y filas.
 - **Teclado:** orden de tabulación lógico; enlace "Saltar al contenido" como primer elemento; modales con trampa de foco, `Esc` para cerrar y retorno del foco; pestañas con flechas ←/→; menús y selects nativos.
+- **Menú móvil como modal:** el panel deslizante se expone con `role="dialog"`, `aria-modal="true"` y `aria-label="Menú principal"`. Al abrirse, el foco pasa al primer enlace de navegación; **Tab** y **Shift+Tab** ciclan únicamente dentro del panel; **Escape** lo cierra y devuelve el foco al botón "Menú"; mientras está abierto, el contenido de fondo (cabecera, enlace de salto y `<main>`) queda `inert`, sin interacción ni acceso desde tecnologías de asistencia.
 - **Badges:** texto visible siempre; además `aria-label="Estado: En progreso"` / `aria-label="Prioridad: Crítica"` para que el lector de pantalla tenga contexto en tablas.
 - **Contraste:** todas las combinaciones de §2 cumplen AA (≥ 4.5:1). No se usa color como único portador de información.
 - **Regiones vivas:** toasts en `aria-live` (polite/assertive); spinners con `role="status"`; tablas en carga con `aria-busy`.
@@ -591,7 +608,7 @@ sequenceDiagram
 
 | Elemento | Escritorio (≥ md) | Móvil (< md) |
 |---|---|---|
-| Navegación | Barra horizontal | Botón "Menú" que despliega la lista (`aria-expanded`, `aria-controls`) |
+| Navegación | Barra lateral fija de 240 px (logo, enlaces con icono, tema y cierre de sesión); la cabecera sobre el contenido muestra nombre y rol | Cabecera compacta con logo, nombre y rol + botón "Menú" que abre el panel deslizante (`aria-expanded`, `aria-controls`, diálogo modal) |
 | Tarjetas del dashboard | 4 columnas (`grid-cols-4`) | 2 columnas (`grid-cols-2`) |
 | Gráficas | 2 columnas | 1 columna, altura 240 px |
 | **Lista de bugs** | `Table` | **Tarjetas apiladas**: "#42 · título" (enlace), fila de badges, "Asignado: Luis · hace 2 h" |

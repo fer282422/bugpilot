@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">BugPilot</title>
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="#1649B7"/>
+  <path d="M24 8 33 22 24 19 15 22Z" fill="#FFFFFF"/>
+  <path d="M18 27c0-4 2.7-7 6-7s6 3 6 7v3c0 4-2.7 7-6 7s-6-3-6-7z" fill="none" stroke="#FFFFFF" stroke-width="2.5"/>
+  <path d="M24 21v15M18 27h12M15 25l-3-2m3 8-3 2m21-8 3-2m-3 8 3 2" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+</svg>
