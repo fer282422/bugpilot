@@ -1,9 +1,11 @@
-import { access, lstat, mkdtemp, readdir, realpath, rmdir } from 'node:fs/promises';
+import { access, lstat, mkdtemp, readFile, readdir, realpath, rm, rmdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { TaskWorkspace, WorkspaceFactory } from './contracts.js';
 import type { WorkerConfig } from './config.js';
+import { coderEnvironment } from './coder.js';
 import { runProcess } from './process.js';
+import { assertBugRegressionPassed } from './test-results.js';
 
 const COMMAND_TIMEOUT_MS = 20 * 60_000;
 
@@ -25,6 +27,31 @@ export function assertPathsWithinDemoApp(files: string[]): void {
   if (escaped) throw new Error(`El ejecutor modificó una ruta fuera de demo-app/: ${escaped}`);
 }
 
+export function assertBranchPathsWithinDemoApp(committedFiles: string[], stagedFiles: string[]): void {
+  assertPathsWithinDemoApp([...committedFiles, ...stagedFiles]);
+}
+
+function packageScripts(packageJson: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(packageJson);
+  if (!parsed || typeof parsed !== 'object' || !('scripts' in parsed)) {
+    throw new Error('demo-app/package.json no contiene scripts válidos');
+  }
+  const scripts = parsed.scripts;
+  if (!scripts || typeof scripts !== 'object' || Array.isArray(scripts)) {
+    throw new Error('demo-app/package.json no contiene scripts válidos');
+  }
+  return scripts as Record<string, unknown>;
+}
+
+export function assertDemoAppScriptsUnchanged(originalPackageJson: string, currentPackageJson: string): void {
+  const original = packageScripts(originalPackageJson);
+  const current = packageScripts(currentPackageJson);
+  const keys = [...new Set([...Object.keys(original), ...Object.keys(current)])].sort();
+  if (keys.some((key) => original[key] !== current[key])) {
+    throw new Error('El ejecutor no puede cambiar los scripts de demo-app/package.json');
+  }
+}
+
 export function createGitWorkspaceFactory(config: WorkerConfig): WorkspaceFactory {
   const gitCommand = process.platform === 'win32' ? 'git.exe' : 'git';
   const git = async (args: string[], cwd = config.repoDir, allowFailure = false) =>
@@ -39,6 +66,8 @@ export function createGitWorkspaceFactory(config: WorkerConfig): WorkspaceFactor
       }
       const currentBranch = (await git(['branch', '--show-current'])).stdout.trim();
       const base = currentBranch || (await git(['rev-parse', 'HEAD'])).stdout.trim();
+      const baseSha = (await git(['rev-parse', base])).stdout.trim();
+      const originalPackageJson = (await git(['show', `${baseSha}:demo-app/package.json`])).stdout;
       const tempBase = await mkdtemp(path.join(os.tmpdir(), 'bugpilot-agent-worker-'));
       await rmdir(tempBase);
       const worktreePath = tempBase;
@@ -77,11 +106,21 @@ export function createGitWorkspaceFactory(config: WorkerConfig): WorkspaceFactor
       };
 
       const assertChangedFiles = async () => {
-        const [diff, untracked] = await Promise.all([
+        const [branchDiff, stagedDiff, diff, untracked] = await Promise.all([
+          git(['diff', '--name-only', '--no-renames', '-z', `${baseSha}..HEAD`], worktreePath),
+          git(['diff', '--cached', '--name-only', '--no-renames', '-z'], worktreePath),
           git(['diff', '--name-only', '-z', 'HEAD'], worktreePath),
           git(['ls-files', '--others', '--exclude-standard', '-z'], worktreePath),
         ]);
-        const files = [...new Set([...parseNames(diff.stdout), ...parseNames(untracked.stdout)])];
+        const committedFiles = parseNames(branchDiff.stdout);
+        const stagedFiles = parseNames(stagedDiff.stdout);
+        assertBranchPathsWithinDemoApp(committedFiles, stagedFiles);
+        const files = [...new Set([
+          ...committedFiles,
+          ...stagedFiles,
+          ...parseNames(diff.stdout),
+          ...parseNames(untracked.stdout),
+        ])];
         assertPathsWithinDemoApp(files);
         await assertDemoAppTree();
         for (const file of files) {
@@ -97,35 +136,53 @@ export function createGitWorkspaceFactory(config: WorkerConfig): WorkspaceFactor
         branch,
         demoAppDir,
         changedFiles: assertChangedFiles,
-        async runDemoAppTests() {
+        async runDemoAppTests(bugTitle) {
+          const packageJsonPath = path.join(demoAppDir, 'package.json');
+          assertDemoAppScriptsUnchanged(originalPackageJson, await readFile(packageJsonPath, 'utf8'));
           const vitestPath = path.join(demoAppDir, 'node_modules', 'vitest');
           try {
             await access(vitestPath);
           } catch {
             await runProcess(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['ci'], {
               cwd: demoAppDir,
+              env: coderEnvironment(process.env, [config.repoDir, worktreePath]),
               shell: process.platform === 'win32',
               timeoutMs: COMMAND_TIMEOUT_MS,
             });
           }
+          assertDemoAppScriptsUnchanged(originalPackageJson, await readFile(packageJsonPath, 'utf8'));
           await assertDemoAppTree();
-          const result = await runProcess(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['test'], {
-            cwd: demoAppDir,
-            shell: process.platform === 'win32',
-            timeoutMs: COMMAND_TIMEOUT_MS,
-          });
-          return `${result.stdout}\n${result.stderr}`.trim();
+          const reportName = '.agent-worker-vitest-report.json';
+          const reportPath = path.join(demoAppDir, reportName);
+          await rm(reportPath, { force: true });
+          try {
+            const result = await runProcess(
+              process.platform === 'win32' ? 'npm.cmd' : 'npm',
+              ['test', '--', '--reporter=json', `--outputFile=${reportName}`],
+              {
+                cwd: demoAppDir,
+                env: coderEnvironment(process.env, [config.repoDir, worktreePath]),
+                shell: process.platform === 'win32',
+                timeoutMs: COMMAND_TIMEOUT_MS,
+              },
+            );
+            assertBugRegressionPassed(await readFile(reportPath, 'utf8'), bugTitle);
+            return `${result.stdout}\n${result.stderr}`.trim();
+          } finally {
+            await rm(reportPath, { force: true });
+          }
         },
         async commit(message) {
           const files = await assertChangedFiles();
           if (files.length === 0) throw new Error('El ejecutor no dejó cambios para commitear');
           await git(['add', '--', 'demo-app'], worktreePath);
-          const staged = await git(['diff', '--cached', '--name-only', '-z'], worktreePath);
-          assertPathsWithinDemoApp(parseNames(staged.stdout));
+          await assertChangedFiles();
           await git(['commit', '-m', message], worktreePath);
+          await assertChangedFiles();
           return (await git(['rev-parse', 'HEAD'], worktreePath)).stdout.trim();
         },
         async openPullRequest(title, body) {
+          await assertChangedFiles();
           await git(['push', '-u', 'origin', branch]);
           const result = await runProcess(process.platform === 'win32' ? 'gh.exe' : 'gh', ['pr', 'create', '--base', 'develop', '--head', branch, '--title', title, '--body', body], {
             cwd: config.repoDir,

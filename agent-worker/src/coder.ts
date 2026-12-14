@@ -8,10 +8,37 @@ const CODEX_MODEL = 'gpt-6-luna';
 const CODEX_LOGIN_TIMEOUT_MS = 30_000;
 const CODER_TIMEOUT_MS = 30 * 60_000;
 
-function coderEnvironment(): NodeJS.ProcessEnv {
-  const secretNames = /(?:PASSWORD|SECRET|TOKEN|KEY|DATABASE_URL|BUGPILOT_API_URL)/i;
+export function coderEnvironment(
+  source: NodeJS.ProcessEnv = process.env,
+  repositoryDirs: string[] = [],
+): NodeJS.ProcessEnv {
+  const secretNames = /^(?:AGENT_|BUGPILOT_|GITHUB_)|(?:PASSWORD|SECRET|TOKEN|KEY|AUTH|DATABASE_URL)/i;
+  const resolvedRepoDirs = repositoryDirs.map((directory) => path.resolve(directory));
+  const isInsideRepository = (value: string) => {
+    if (!path.isAbsolute(value)) return false;
+    const resolvedValue = path.resolve(value);
+    return resolvedRepoDirs.some((repoDir) => {
+      const relative = path.relative(repoDir, resolvedValue);
+      return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+    });
+  };
+  const containsRepositoryPath = (value: string) => {
+    const normalizedValue = value.replaceAll('\\', '/').toLowerCase();
+    return resolvedRepoDirs.some((repoDir) =>
+      normalizedValue.includes(repoDir.replaceAll('\\', '/').toLowerCase()),
+    );
+  };
+
   return Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !secretNames.test(key)),
+    Object.entries(source).flatMap(([key, value]) => {
+      if (secretNames.test(key) || value === undefined) return [];
+      if (key.toLowerCase() === 'path') {
+        const safePath = value.split(path.delimiter).filter((entry) => !isInsideRepository(entry));
+        return [[key, safePath.join(path.delimiter)]];
+      }
+      if (containsRepositoryPath(value)) return [];
+      return [[key, value]];
+    }),
   );
 }
 
@@ -28,7 +55,7 @@ async function commandResponds(command: string, args: string[], cwd: string): Pr
   try {
     const result = await runProcess(command, args, {
       cwd,
-      env: coderEnvironment(),
+      env: coderEnvironment(process.env, [cwd]),
       shell: process.platform === 'win32',
       timeoutMs: CODEX_LOGIN_TIMEOUT_MS,
       allowFailure: true,
@@ -77,7 +104,7 @@ export function createCoderExecutor(config: WorkerConfig): CoderExecutor {
     async run(selected, prompt, demoAppDir): Promise<CoderResult> {
       const options = {
         cwd: demoAppDir,
-        env: coderEnvironment(),
+        env: coderEnvironment(process.env, [config.repoDir, demoAppDir]),
         timeoutMs: CODER_TIMEOUT_MS,
       };
       let result;

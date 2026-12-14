@@ -20,12 +20,6 @@ function safeComment(text: string): string {
   return `${text.slice(0, MAX_COMMENT_LENGTH - 1)}…`;
 }
 
-function summarizeOutput(output: string): string {
-  const trimmed = output.trim();
-  if (!trimmed) return 'Diagnóstico y revisión de seguridad incluidos en la salida del ejecutor.';
-  return trimmed.length <= 500 ? trimmed : `${trimmed.slice(0, 497)}…`;
-}
-
 function toolLabel(selection: CoderSelection): string {
   if (selection.kind === 'codex') return `Codex CLI (${selection.model})`;
   if (selection.kind === 'opencode') return `OpenCode (${selection.model})`;
@@ -42,9 +36,13 @@ function filesSummary(files: string[]): string {
   return `${visible.join(', ')}${suffix}`;
 }
 
-function failureMessage(error: unknown): string {
+function safeErrorDetail(error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
-  return safeComment(`🤖 Agente IA: no pude completar la corrección. Error: ${detail}`);
+  return detail.replace(/(https?:\/\/)[^/\s@]+@/gi, '$1[redacted]@');
+}
+
+function failureMessage(): string {
+  return 'Agente IA: no pude completar la corrección (AGENT_WORKER_ERROR). Revisa el log local del worker.';
 }
 
 export class AgentWorker {
@@ -79,11 +77,9 @@ export class AgentWorker {
       try {
         if (await this.processBug(bug, selection)) resolved += 1;
       } catch (error) {
-        this.logger.error(`Bug #${bug.id} permanece EN_PROGRESO: ${error instanceof Error ? error.message : String(error)}`);
-        await this.api.addComment(bug.id, failureMessage(error)).catch((commentError: unknown) => {
-          this.logger.error(
-            `No se pudo publicar el comentario de error para #${bug.id}: ${commentError instanceof Error ? commentError.message : String(commentError)}`,
-          );
+        this.logger.error(`Bug #${bug.id} permanece EN_PROGRESO: ${safeErrorDetail(error)}`);
+        await this.api.addComment(bug.id, failureMessage()).catch((commentError: unknown) => {
+          this.logger.error(`No se pudo publicar el comentario de error para #${bug.id}: ${safeErrorDetail(commentError)}`);
         });
       }
     }
@@ -104,13 +100,14 @@ export class AgentWorker {
     try {
       workspace = await this.workspaces.create(bug.id);
       const result = await this.coder.run(selection, buildPrompt(bug), workspace.demoAppDir);
+      this.logger.info(`Salida local del ejecutor para #${bug.id}: ${safeErrorDetail(result.output)}`);
       if (result.exitCode !== 0) {
         throw new Error(`El ejecutor terminó con código ${result.exitCode}: ${result.output}`);
       }
 
       const changedFiles = await workspace.changedFiles();
       if (changedFiles.length === 0) throw new Error('El ejecutor no modificó archivos de demo-app/');
-      const testOutput = await workspace.runDemoAppTests();
+      await workspace.runDemoAppTests(bug.title);
       await workspace.changedFiles();
 
       const tool = toolLabel(selection);
@@ -129,13 +126,12 @@ export class AgentWorker {
       const report = [
         '🤖 Agente IA: corrección preparada; requiere revisión humana.',
         '',
-        summarizeOutput(result.output),
+        'Diagnóstico y revisión de vulnerabilidades completados dentro de demo-app/.',
         '',
         `Archivos cambiados: ${filesSummary(changedFiles)}.`,
         'Pruebas: npm test en demo-app/ pasó.',
         destination,
         'El agente no hizo merge ni cerró el bug. Un ADMIN debe revisar y cerrar.',
-        `\nSalida de pruebas:\n${testOutput.slice(-180)}`,
       ].join('\n');
       await this.api.addComment(bug.id, safeComment(report));
       if (this.config.openPr) {
