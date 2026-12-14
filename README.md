@@ -1,5 +1,7 @@
 # BugPilot
 
+[![CI](https://github.com/fer282422/bugpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/fer282422/bugpilot/actions/workflows/ci.yml)
+
 Aplicación web para registrar y dar seguimiento a incidencias (bugs) de software, desarrollada con un equipo de agentes de IA
 (Claude Code como orquestador + Codex como desarrollador) bajo la dirección de un humano.
 

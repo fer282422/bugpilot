@@ -35,7 +35,7 @@ El proyecto además sirve como caso de estudio del curso: se construye con un **
 
 Usuarios no autenticados: solo pueden ver la pantalla de login y el endpoint de salud (`/api/health`).
 
-Usuario externo **(extra, M7)**: un agente de IA que, a través del MCP server de BugPilot, consulta y registra bugs usando el token de un usuario real (hereda sus permisos).
+Usuario externo **(extra, M7)**: un agente de IA que, a través del MCP server de BugPilot, consulta bugs y, según las herramientas permitidas, registra bugs o agrega comentarios usando el token de un usuario real (hereda sus permisos). El agente de triage usa `list_bugs`, `get_bug`, `add_comment`, `get_stats` y `list_users`, con `BUGPILOT_TOOLS` para no registrar `create_bug`; solo comenta sugerencias y la decisión final de prioridad, asignación y estado corresponde a una persona.
 
 ## 4. Objetivos del MVP (medibles)
 
@@ -60,7 +60,7 @@ Usuario externo **(extra, M7)**: un agente de IA que, a través del MCP server d
 | M4 | Dashboard | Totales por estado y prioridad (gráficas), críticos abiertos, "mis bugs asignados", últimos bugs. | HU-13 |
 | M5 | API REST + BD | API Express documentada con OpenAPI/Swagger (`/api/docs`), SQLite vía Prisma. | Transversal |
 | M6 | Pruebas y documentación | Pruebas unitarias, integración, componentes y E2E; CI en GitHub Actions; specs, README, diagramas, AI log. | Transversal |
-| M7 *(extra)* | MCP server de BugPilot | Servidor MCP (stdio) que expone la API como herramientas (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`). **Es opcional**: es lo primero que se recorta si hay atraso (PLAN.md §8). | Issue #20 |
+| M7 *(extra)* | MCP server y agente de triage | Servidor MCP (stdio) que expone la API como herramientas (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`, `list_users`). `BUGPILOT_TOOLS` limita el registro; Triage Bot solo consulta y agrega comentarios con `list_bugs`, `get_bug`, `add_comment`, `get_stats` y `list_users`. El equipo humano decide prioridad, asignación y estado. **Es opcional**: es lo primero que se recorta si hay atraso (PLAN.md §8). | Issue #20 |
 
 ## 6. Fuera de alcance
 
