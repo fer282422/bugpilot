@@ -10,7 +10,7 @@ BugPilot es una aplicación web de tres piezas que se ejecutan localmente (MVP s
 
 | Pieza | Tecnología | Responsabilidad |
 |---|---|---|
-| **Frontend** (`frontend/`) | React 18 + Vite + TypeScript + React Router + Tailwind + Recharts | SPA: pantallas de login, dashboard, lista/detalle de bugs y administración de usuarios. Solo presenta datos y oculta acciones según rol (ayuda de UX, **no** es la autorización). |
+| **Frontend** (`frontend/`) | React 18 + Vite + TypeScript + React Router + Tailwind + Recharts + `lucide-react` (íconos) + `@fontsource/inter` (tipografía Inter) | SPA: pantallas de login, dashboard, lista/detalle de bugs y administración de usuarios. Solo presenta datos y oculta acciones según rol (ayuda de UX, **no** es la autorización). |
 | **Backend** (`backend/`) | Node 22 + Express 4 + TypeScript + Zod + Prisma | API REST JSON bajo `/api`. Autenticación JWT, autorización por rol, validación, **reglas de negocio**, historial y Swagger UI en `/api/docs`. |
 | **Base de datos** | SQLite (archivo local) vía Prisma | Persistencia de usuarios, bugs, comentarios e historial. |
 | **MCP server** (`mcp-server/`, opcional M7) | `@modelcontextprotocol/sdk`, transporte stdio | Expone la API REST como herramientas para agentes de IA (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`). Es un **cliente más** de la API; no accede a la BD. |
@@ -27,7 +27,7 @@ Principios:
 ```mermaid
 flowchart LR
   subgraph Cliente
-    U["Usuario: ADMIN / DEVELOPER"] --> SPA["React SPA<br/>Vite + Tailwind + Recharts"]
+    U["Usuario: ADMIN / DEVELOPER"] --> SPA["React SPA<br/>Vite + Tailwind + Recharts + lucide-react"]
   end
 
   SPA -- "REST/JSON + Authorization: Bearer JWT" --> R
