@@ -7,8 +7,10 @@ import { makeBug, makeUser, resetDatabase, tokenFor } from '../fixtures';
 let admin: Awaited<ReturnType<typeof makeUser>>;
 let dev: Awaited<ReturnType<typeof makeUser>>;
 let other: Awaited<ReturnType<typeof makeUser>>;
+let agent: Awaited<ReturnType<typeof makeUser>>;
 let adminToken: string;
 let devToken: string;
+let agentToken: string;
 
 beforeAll(async () => prisma.$connect());
 beforeEach(async () => {
@@ -16,8 +18,10 @@ beforeEach(async () => {
   admin = await makeUser({ name: 'Admin', email: 'admin@bugpilot.dev', role: 'ADMIN' });
   dev = await makeUser({ name: 'Ana', email: 'ana@bugpilot.dev' });
   other = await makeUser({ name: 'Luis', email: 'luis@bugpilot.dev' });
+  agent = await makeUser({ name: 'Agente IA', email: 'agent@bugpilot.dev', isAgent: true });
   adminToken = tokenFor(admin);
   devToken = tokenFor(dev);
+  agentToken = tokenFor(agent);
 });
 afterAll(async () => prisma.$disconnect());
 
@@ -35,6 +39,29 @@ describe('PATCH /api/bugs/:id/status', () => {
       .expect(200);
     expect(resolved.body.status).toBe('RESUELTO');
     expect(await prisma.bugHistory.count({ where: { bugId: bug.id, field: 'status' } })).toBe(2);
+  });
+
+  it('lets the assigned agent start and resolve a bug but never close it', async () => {
+    const bug = await makeBug(admin.id, { assigneeId: agent.id });
+    await withToken(agentToken).patch(`/api/bugs/${bug.id}/status`).send({ status: 'EN_PROGRESO' }).expect(200);
+    const resolved = await withToken(agentToken)
+      .patch(`/api/bugs/${bug.id}/status`)
+      .send({ status: 'RESUELTO' })
+      .expect(200);
+    expect(resolved.body.status).toBe('RESUELTO');
+    expect(await prisma.bugHistory.findMany({ where: { bugId: bug.id } })).toMatchObject([
+      { userId: agent.id, oldValue: 'ABIERTO', newValue: 'EN_PROGRESO' },
+      { userId: agent.id, oldValue: 'EN_PROGRESO', newValue: 'RESUELTO' },
+    ]);
+    expect((await withToken(agentToken).patch(`/api/bugs/${bug.id}/status`).send({ status: 'CERRADO' }).expect(403)).body.error.code).toBe('FORBIDDEN');
+    await withToken(adminToken).patch(`/api/bugs/${bug.id}/status`).send({ status: 'CERRADO' }).expect(200);
+  });
+
+  it('blocks the agent from changing bugs assigned to another user or reopening resolved bugs', async () => {
+    const elsewhere = await makeBug(admin.id, { assigneeId: dev.id });
+    expect((await withToken(agentToken).patch(`/api/bugs/${elsewhere.id}/status`).send({ status: 'EN_PROGRESO' }).expect(403)).body.error.code).toBe('FORBIDDEN');
+    const resolved = await makeBug(admin.id, { status: 'RESUELTO', assigneeId: agent.id });
+    expect((await withToken(agentToken).patch(`/api/bugs/${resolved.id}/status`).send({ status: 'EN_PROGRESO' }).expect(403)).body.error.code).toBe('FORBIDDEN');
   });
 
   it('allows rejecting a solution with a comment and stores the history and comment', async () => {

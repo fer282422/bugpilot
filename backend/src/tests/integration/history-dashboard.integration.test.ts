@@ -6,16 +6,20 @@ import { makeBug, makeUser, resetDatabase, tokenFor } from '../fixtures';
 
 let admin: Awaited<ReturnType<typeof makeUser>>;
 let dev: Awaited<ReturnType<typeof makeUser>>;
+let agent: Awaited<ReturnType<typeof makeUser>>;
 let adminToken: string;
 let devToken: string;
+let agentToken: string;
 
 beforeAll(async () => prisma.$connect());
 beforeEach(async () => {
   await resetDatabase();
   admin = await makeUser({ name: 'Admin', email: 'admin@bugpilot.dev', role: 'ADMIN' });
   dev = await makeUser({ name: 'Ana', email: 'ana@bugpilot.dev' });
+  agent = await makeUser({ name: 'Agente IA', email: 'agent@bugpilot.dev', isAgent: true });
   adminToken = tokenFor(admin);
   devToken = tokenFor(dev);
+  agentToken = tokenFor(agent);
 });
 afterAll(async () => prisma.$disconnect());
 
@@ -37,6 +41,7 @@ describe('GET /api/bugs/:id/history', () => {
     const response = await withToken(devToken).get(`/api/bugs/${bug.id}/history`).expect(200);
     expect(response.body.map((entry: { field: string }) => entry.field)).toEqual(['status', 'stepsToReproduce']);
     expect(response.body[0].user).toMatchObject({ id: dev.id, name: 'Ana' });
+    expect(response.body[0].user.isAgent).toBe(false);
     expect(response.body[0].user.passwordHash).toBeUndefined();
     expect((await withToken(adminToken).patch(`/api/bugs/${bug.id}/history`).send({}).expect(404)).body.error.code).toBe('NOT_FOUND');
   });
@@ -47,6 +52,13 @@ describe('GET /api/bugs/:id/history', () => {
     expect((await withToken(adminToken).get('/api/bugs/abc/history').expect(400)).body.error.code).toBe('VALIDATION_ERROR');
     expect((await withToken(adminToken).get('/api/bugs/9999/history').expect(404)).body.error.code).toBe('NOT_FOUND');
     expect((await request(app).get(`/api/bugs/${bug.id}/history`).expect(401)).body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('exposes the agent identity on public history actors', async () => {
+    const bug = await makeBug(admin.id);
+    await prisma.bugHistory.create({ data: { bugId: bug.id, userId: agent.id, field: 'status', oldValue: 'ABIERTO', newValue: 'EN_PROGRESO' } });
+    const response = await withToken(agentToken).get(`/api/bugs/${bug.id}/history`).expect(200);
+    expect(response.body[0].user).toMatchObject({ id: agent.id, isAgent: true });
   });
 });
 

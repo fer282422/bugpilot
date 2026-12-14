@@ -9,6 +9,7 @@ import { prisma } from '../../config/prisma';
 let adminId: number;
 let developerId: number;
 let inactiveId: number;
+let agentId: number;
 let developerToken: string;
 
 beforeAll(async () => prisma.$connect());
@@ -27,9 +28,13 @@ beforeEach(async () => {
   const inactive = await prisma.user.create({
     data: { name: 'Inactive', email: 'inactive@bugpilot.dev', passwordHash, active: false },
   });
+  const agent = await prisma.user.create({
+    data: { name: 'Agente IA', email: 'agent@bugpilot.dev', passwordHash, role: 'DEVELOPER', isAgent: true },
+  });
   adminId = admin.id;
   developerId = developer.id;
   inactiveId = inactive.id;
+  agentId = agent.id;
   developerToken = jwt.sign({ sub: String(developer.id), role: 'DEVELOPER' }, config.jwtSecret, {
     expiresIn: '8h',
   });
@@ -52,6 +57,7 @@ describe('POST /api/auth/login', () => {
       .expect(200);
     expect(response.body.user).toMatchObject({ id: adminId, role: 'ADMIN' });
     expect(response.body.user.passwordHash).toBeUndefined();
+    expect(response.body.user.isAgent).toBe(false);
     const payload = jwt.decode(response.body.token) as jwt.JwtPayload;
     expect(payload.exp! - payload.iat!).toBe(8 * 60 * 60);
   });
@@ -82,6 +88,28 @@ describe('POST /api/auth/login', () => {
     expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
+  it('restricts agent login to the worker client header without replacing the password', async () => {
+    const webLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'agent@bugpilot.dev', password: 'TestPass123!' })
+      .expect(403);
+    expect(webLogin.body.error.code).toBe('AGENT_LOGIN_RESTRICTED');
+
+    const wrongPassword = await request(app)
+      .post('/api/auth/login')
+      .set('X-BugPilot-Client', 'agent-worker')
+      .send({ email: 'agent@bugpilot.dev', password: 'wrong' })
+      .expect(401);
+    expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
+
+    const login = await request(app)
+      .post('/api/auth/login')
+      .set('X-BugPilot-Client', 'agent-worker')
+      .send({ email: 'agent@bugpilot.dev', password: 'TestPass123!' })
+      .expect(200);
+    expect(login.body.user).toMatchObject({ id: agentId, role: 'DEVELOPER', isAgent: true });
+  });
+
   it('rejects invalid and unknown body fields', async () => {
     const invalid = await request(app).post('/api/auth/login').send({ email: 'bad' }).expect(400);
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
@@ -101,6 +129,7 @@ describe('GET /api/auth/me', () => {
       .expect(200);
     expect(response.body).toMatchObject({ id: developerId, role: 'DEVELOPER' });
     expect(response.body.passwordHash).toBeUndefined();
+    expect(response.body.isAgent).toBe(false);
   });
 
   it.each(['', 'Bearer invalid'])('rejects missing or invalid token %s', async (authorization) => {

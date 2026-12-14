@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../../app';
 import { config } from '../../config/env';
 import { prisma } from '../../config/prisma';
-import { makeBug } from '../fixtures';
+import { makeBug, makeUser } from '../fixtures';
 
 let adminId: number;
 let developerId: number;
@@ -49,6 +49,7 @@ describe('GET /api/users', () => {
     const response = await asAdmin().get('/api/users?active=true').expect(200);
     expect(response.body).toHaveLength(1);
     expect(response.body[0].passwordHash).toBeUndefined();
+    expect(response.body[0].isAgent).toBe(false);
   });
 
   it('accepts both filter values, rejects malformed filters, and requires authentication', async () => {
@@ -71,6 +72,7 @@ describe('POST /api/users', () => {
   it('creates a normalized active user and stores a bcrypt hash', async () => {
     const response = await asAdmin().post('/api/users').send(newUser).expect(201);
     expect(response.body).toMatchObject({ email: 'ana@bugpilot.dev', role: 'DEVELOPER', active: true });
+    expect(response.body.isAgent).toBe(false);
     expect(response.body.passwordHash).toBeUndefined();
     const saved = await prisma.user.findUnique({ where: { email: 'ana@bugpilot.dev' } });
     expect(saved?.passwordHash).not.toBe('NewPass123!');
@@ -79,6 +81,7 @@ describe('POST /api/users', () => {
 
   it('returns validation, authentication, and role errors before changing data', async () => {
     expect((await asAdmin().post('/api/users').send({ ...newUser, password: 'short' }).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
+    expect((await asAdmin().post('/api/users').send({ ...newUser, isAgent: true }).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
     expect((await request(app).post('/api/users').send(newUser).expect(401)).body.error.code).toBe('UNAUTHORIZED');
     expect((await asDeveloper().post('/api/users').send({}).expect(403)).body.error.code).toBe('FORBIDDEN');
     expect(await prisma.user.count()).toBe(2);
@@ -122,6 +125,14 @@ describe('PATCH /api/users/:id', () => {
     for (const body of [{ active: false }, { role: 'DEVELOPER' }]) {
       expect((await asAdmin().patch(`/api/users/${adminId}`).send(body).expect(409)).body.error.code).toBe('SELF_MODIFICATION');
     }
+  });
+
+  it('keeps the agent identity system-managed while allowing deactivation', async () => {
+    const agent = await makeUser({ name: 'Agente IA', email: 'agent@bugpilot.dev', isAgent: true });
+    expect((await asAdmin().patch(`/api/users/${agent.id}`).send({ role: 'ADMIN' }).expect(409)).body.error.code).toBe('AGENT_IMMUTABLE');
+    expect((await asAdmin().patch(`/api/users/${agent.id}`).send({ isAgent: false }).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
+    const deactivated = await asAdmin().patch(`/api/users/${agent.id}`).send({ active: false }).expect(200);
+    expect(deactivated.body).toMatchObject({ isAgent: true, active: false });
   });
 
   it('rejects unauthenticated calls and non-numeric ids', async () => {
