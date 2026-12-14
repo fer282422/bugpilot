@@ -11,7 +11,7 @@ export const listCommentsController: RequestHandler = async (req, res, next) => 
 
 export const createCommentController: RequestHandler = async (req, res, next) => {
   try {
-    res.status(201).json(await createComment(Number(req.params.id), req.user!.id, req.body));
+    res.status(201).json(await createComment(Number(req.params.id), req.user!, req.body));
   } catch (error) {
     next(error);
   }

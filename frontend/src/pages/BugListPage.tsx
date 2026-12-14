@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../utils/validation';
 import { relativeDate } from '../utils/labels';
+import { UserIdentity } from '../components/UserIdentity';
 
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS = [
@@ -199,8 +200,16 @@ export function BugListPage() {
       header: 'Prioridad',
       render: (bug: Bug) => <PriorityBadge value={bug.priority} />,
     },
-    { key: 'assignee', header: 'Asignado', render: (bug: Bug) => bug.assignee?.name ?? '—' },
-    { key: 'reporter', header: 'Reportado por', render: (bug: Bug) => bug.reporter.name },
+    {
+      key: 'assignee',
+      header: 'Asignado',
+      render: (bug: Bug) => (bug.assignee ? <UserIdentity user={bug.assignee} /> : '—'),
+    },
+    {
+      key: 'reporter',
+      header: 'Reportado por',
+      render: (bug: Bug) => <UserIdentity user={bug.reporter} />,
+    },
     {
       key: 'updatedAt',
       header: 'Actualizado',
@@ -323,7 +332,7 @@ export function BugListPage() {
             mobileHiddenKeys={['id', 'title', 'assignee', 'updatedAt', 'reporter']}
             mobileDetails={(bug) => (
               <p>
-                Asignado: {bug.assignee?.name ?? '—'} ·{' '}
+                Asignado: {bug.assignee ? <UserIdentity user={bug.assignee} /> : '—'} ·{' '}
                 <time dateTime={bug.updatedAt}>{relativeDate(bug.updatedAt)}</time>
               </p>
             )}

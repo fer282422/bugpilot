@@ -12,8 +12,8 @@ import type {
 import { getTransition } from './bug-status';
 
 const bugInclude = {
-  reporter: { select: { id: true, name: true, email: true } },
-  assignee: { select: { id: true, name: true, email: true } },
+  reporter: { select: { id: true, name: true, email: true, isAgent: true } },
+  assignee: { select: { id: true, name: true, email: true, isAgent: true } },
 } satisfies Prisma.BugInclude;
 
 export async function listBugs(input: ListBugsInput) {
@@ -51,6 +51,8 @@ export async function listBugs(input: ListBugsInput) {
 }
 
 export async function createBug(actor: AuthUser, input: CreateBugInput) {
+  // RN-17: el Agente IA solo trabaja sobre bugs que un ADMIN le asignó.
+  if (actor.isAgent) throw new AppError(403, 'FORBIDDEN', 'El Agente IA no puede crear bugs');
   // RN-03, RN-04: el servidor fija el reporter y el estado inicial sin crear historial.
   return prisma.bug.create({
     data: {
@@ -78,6 +80,8 @@ export async function updateBug(actor: AuthUser, id: number, input: UpdateBugInp
     const bug = await tx.bug.findUnique({ where: { id } });
     if (!bug) throw new AppError(404, 'NOT_FOUND', 'Bug no encontrado');
 
+    // RN-17: el Agente IA no edita bugs; su alcance son comentarios y estados asignados.
+    if (actor.isAgent) throw new AppError(403, 'FORBIDDEN', 'El Agente IA no puede editar bugs');
     // RN-08: los DEVELOPER solo editan sus reportes y no pueden cambiar prioridad.
     if (actor.role === 'DEVELOPER' && (actor.id !== bug.reporterId || input.priority !== undefined)) {
       throw new AppError(403, 'FORBIDDEN', 'No tienes permiso para editar este bug');
@@ -183,6 +187,13 @@ export async function changeBugStatus(actor: AuthUser, id: number, input: Change
     // RN-06, RN-07: la asignación se valida antes de comprobar permisos.
     if (transition.requiresAssignee && bug.assigneeId === null) {
       throw new AppError(409, 'ASSIGNEE_REQUIRED', 'El bug debe estar asignado');
+    }
+    // RN-17: el Agente IA solo avanza bugs propios por las dos transiciones aprobadas.
+    const agentTransitionAllowed =
+      (bug.status === 'ABIERTO' && input.status === 'EN_PROGRESO') ||
+      (bug.status === 'EN_PROGRESO' && input.status === 'RESUELTO');
+    if (actor.isAgent && (!agentTransitionAllowed || bug.assigneeId !== actor.id)) {
+      throw new AppError(403, 'FORBIDDEN', 'El Agente IA solo puede avanzar bugs asignados a él');
     }
     // RN-07: ADMIN gestiona todas las transiciones; DEVELOPER solo las propias asignadas.
     if (

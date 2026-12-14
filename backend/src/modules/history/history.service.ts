@@ -7,7 +7,7 @@ export async function listHistory(bugId: number) {
   // RN-10: historial inmutable, solo lectura, en orden cronológico estable.
   return prisma.bugHistory.findMany({
     where: { bugId },
-    include: { user: { select: { id: true, name: true, email: true } } },
+    include: { user: { select: { id: true, name: true, email: true, isAgent: true } } },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
 }

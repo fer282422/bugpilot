@@ -3,8 +3,8 @@ import { BUG_PRIORITY, BUG_STATUS, type AuthUser } from '../../constants';
 import type { Prisma } from '@prisma/client';
 
 const bugInclude = {
-  reporter: { select: { id: true, name: true, email: true } },
-  assignee: { select: { id: true, name: true, email: true } },
+  reporter: { select: { id: true, name: true, email: true, isAgent: true } },
+  assignee: { select: { id: true, name: true, email: true, isAgent: true } },
 } satisfies Prisma.BugInclude;
 
 export async function getDashboardSummary(user: AuthUser) {

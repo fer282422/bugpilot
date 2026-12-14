@@ -12,5 +12,6 @@ export interface AuthUser {
   email: string;
   role: Role;
   active: boolean;
+  isAgent: boolean;
   createdAt: Date;
 }

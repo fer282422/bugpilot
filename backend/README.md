@@ -18,9 +18,9 @@ npm run prisma:migrate -- --name init
 npm run seed
 ```
 
-La seed de RapiEntrega, una aplicación ficticia de delivery web y móvil, crea `admin@bugpilot.dev` / `Admin123!`, y `ana@bugpilot.dev`, `luis@bugpilot.dev` y `sofia@bugpilot.dev` / `Dev12345!`. Sofía queda inactiva para probar RN-02. También crea `triage-bot@bugpilot.dev` / `Triage123!` con rol DEVELOPER.
+La seed de RapiEntrega, una aplicación ficticia de delivery web y móvil, crea `admin@bugpilot.dev` / `Admin123!`, `ana@bugpilot.dev` y `luis@bugpilot.dev` / `Dev12345!`, además de Sofía (`sofia@bugpilot.dev` / `Dev12345!`), inactiva para probar RN-02. También crea `triage-bot@bugpilot.dev` / `Triage123!` y el Agente IA (`agente-ia@bugpilot.dev` / `Agent123!`), ambos con rol DEVELOPER; solo el Agente IA tiene `isAgent = true`.
 
-Genera 22 bugs con comentarios e historial, incluidos cinco reportes abiertos sin asignar para el triage. Repetir la seed reemplaza los bugs con el prefijo reservado `Demo: ` y sus comentarios e historial.
+Genera 22 bugs de RapiEntrega con comentarios e historial, incluidos cinco reportes abiertos sin asignar para el triage, y los tres bugs abiertos sin asignar documentados en `demo-app/PLANTED_BUGS.md`. Repetir la seed reemplaza los bugs con el prefijo reservado `Demo: ` y los tres casos plantados, junto con sus comentarios e historial.
 
 La seed es solo para el entorno local de desarrollo y demostración.
 

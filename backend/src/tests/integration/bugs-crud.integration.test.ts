@@ -6,18 +6,22 @@ import { makeBug, makeUser, resetDatabase, tokenFor } from '../fixtures';
 
 let adminId: number;
 let developerId: number;
+let agent: Awaited<ReturnType<typeof makeUser>>;
 let adminToken: string;
 let developerToken: string;
+let agentToken: string;
 
 beforeAll(async () => prisma.$connect());
 beforeEach(async () => {
   await resetDatabase();
   const admin = await makeUser({ name: 'Admin', role: 'ADMIN', email: 'admin@bugpilot.dev' });
   const developer = await makeUser({ name: 'Ana', email: 'ana@bugpilot.dev' });
+  agent = await makeUser({ name: 'Agente IA', email: 'agent@bugpilot.dev', isAgent: true });
   adminId = admin.id;
   developerId = developer.id;
   adminToken = tokenFor(admin);
   developerToken = tokenFor(developer);
+  agentToken = tokenFor(agent);
 });
 afterAll(async () => prisma.$disconnect());
 
@@ -49,6 +53,9 @@ describe('GET /api/bugs', () => {
     expect(found.body.data[0].assignee.name).toBe('Ana');
     expect((await withToken(developerToken).get('/api/bugs?page=3&pageSize=5').expect(200)).body.data).toHaveLength(2);
     expect((await withToken(developerToken).get('/api/bugs?page=4&pageSize=5').expect(200)).body.total).toBe(12);
+    const agentBug = await makeBug(adminId, { assigneeId: agent.id });
+    const agentAssignee = await withToken(developerToken).get(`/api/bugs/${agentBug.id}`).expect(200);
+    expect(agentAssignee.body.assignee).toMatchObject({ id: agent.id, isAgent: true });
   });
 
   it('supports each sort direction and rejects invalid filters or unauthenticated requests', async () => {
@@ -102,6 +109,12 @@ describe('POST /api/bugs', () => {
     expect((await request(app).post('/api/bugs').send({}).expect(401)).body.error.code).toBe(
       'UNAUTHORIZED',
     );
+  });
+
+  it('prevents the agent from creating or editing bugs', async () => {
+    expect((await withToken(agentToken).post('/api/bugs').send({ title: 'Valid bug title', description: 'A sufficiently long description for a bug.', priority: 'ALTA' }).expect(403)).body.error.code).toBe('FORBIDDEN');
+    const bug = await makeBug(adminId, { assigneeId: agent.id });
+    expect((await request(app).patch(`/api/bugs/${bug.id}`).set('Authorization', `Bearer ${agentToken}`).send({ priority: 'CRITICA' }).expect(403)).body.error.code).toBe('FORBIDDEN');
   });
 });
 

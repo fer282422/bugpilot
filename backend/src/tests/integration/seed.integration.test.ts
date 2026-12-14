@@ -6,13 +6,15 @@ import { prisma } from '../../config/prisma';
 import { resetDatabase } from '../fixtures';
 import { main as seed } from '../../../prisma/seed';
 
-const demoCredentials = [
+const demoCredentials: { email: string; password: string; active: boolean; clientHeader?: string }[] = [
   { email: 'admin@bugpilot.dev', password: 'Admin123!', active: true },
   { email: 'ana@bugpilot.dev', password: 'Dev12345!', active: true },
   { email: 'luis@bugpilot.dev', password: 'Dev12345!', active: true },
   { email: 'sofia@bugpilot.dev', password: 'Dev12345!', active: false },
   { email: 'triage-bot@bugpilot.dev', password: 'Triage123!', active: true },
-] as const;
+  { email: 'tienda@bugpilot.dev', password: 'Tienda123!', active: true },
+  { email: 'agente-ia@bugpilot.dev', password: 'Agent123!', active: true, clientHeader: 'agent-worker' },
+];
 
 async function getCounts() {
   const [users, bugs, comments, histories] = await Promise.all([
@@ -37,7 +39,7 @@ describe('seed de demostración', () => {
     expect(await getCounts()).toEqual(firstCounts);
 
     expect(firstCounts.users).toBe(demoCredentials.length);
-    expect(firstCounts.bugs).toBe(22);
+    expect(firstCounts.bugs).toBe(25);
     const users = await prisma.user.findMany({ orderBy: { email: 'asc' } });
     for (const demo of demoCredentials) {
       const user = users.find(({ email }) => email === demo.email);
@@ -45,9 +47,9 @@ describe('seed de demostración', () => {
       expect(user?.active).toBe(demo.active);
       expect(await bcrypt.compare(demo.password, user?.passwordHash ?? '')).toBe(true);
 
-      const login = await request(app)
-        .post('/api/auth/login')
-        .send({ email: demo.email, password: demo.password });
+      const loginRequest = request(app).post('/api/auth/login');
+      if (demo.clientHeader) loginRequest.set('X-BugPilot-Client', demo.clientHeader);
+      const login = await loginRequest.send({ email: demo.email, password: demo.password });
       expect(login.status).toBe(demo.active ? 200 : 403);
       if (demo.active) expect(login.body.token).toEqual(expect.any(String));
     }
@@ -56,7 +58,7 @@ describe('seed de demostración', () => {
       prisma.bug.count({ where: { status: 'ABIERTO' } }),
       prisma.bug.count({ where: { status: 'ABIERTO', assigneeId: null } }),
     ]);
-    expect(openUnassigned).toBe(5);
+    expect(openUnassigned).toBe(8);
 
     const nonOpenBugs = await prisma.bug.findMany({
       where: { status: { not: 'ABIERTO' } },

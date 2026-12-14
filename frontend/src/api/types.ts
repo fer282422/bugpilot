@@ -13,10 +13,11 @@ export interface User {
   email: string;
   role: Role;
   active: boolean;
+  isAgent: boolean;
   createdAt: string;
 }
 
-export type UserRef = Pick<User, 'id' | 'name' | 'email'>;
+export type UserRef = Pick<User, 'id' | 'name' | 'email' | 'isAgent'>;
 
 export interface Bug {
   id: number;

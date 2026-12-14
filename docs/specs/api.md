@@ -1,7 +1,7 @@
 # API REST — BugPilot
 
 > Estado: **propuesta** (issue #3). Contrato máquina: [`backend/src/docs/openapi.yaml`](../../backend/src/docs/openapi.yaml) (debe corresponder 1:1 con este documento). Swagger UI: `http://localhost:3000/api/docs`.
-> Reglas: RN-01..RN-14 (`docs/specs/business-rules.md`). Modelo: [`data-model.md`](./data-model.md).
+> Reglas: RN-01..RN-20 (`docs/specs/business-rules.md`). Modelo: [`data-model.md`](./data-model.md).
 
 ## 1. Convenciones
 
@@ -41,6 +41,7 @@
 | 401 | `UNAUTHORIZED` | Token ausente, mal formado, con firma inválida, expirado, o usuario del token inexistente/inactivo. |
 | 401 | `INVALID_CREDENTIALS` | Login con email inexistente o contraseña incorrecta (mensaje genérico). |
 | 403 | `USER_INACTIVE` | Login con credenciales correctas de un usuario desactivado (RN-02). |
+| 403 | `AGENT_LOGIN_RESTRICTED` | Login del Agente IA sin `X-BugPilot-Client: agent-worker` (RN-16). |
 | 403 | `FORBIDDEN` | Rol o propiedad insuficiente (RN-01, RN-06, RN-07, RN-08). |
 | 404 | `NOT_FOUND` | Recurso (bug, usuario, usuario asignado) o ruta inexistente. |
 | 409 | `EMAIL_IN_USE` | Email ya registrado. |
@@ -49,28 +50,31 @@
 | 409 | `ASSIGNEE_INACTIVE` | Asignar a un usuario desactivado (RN-02). |
 | 409 | `BUG_CLOSED` | Editar, asignar o comentar un bug `CERRADO` (RN-09). |
 | 409 | `SELF_MODIFICATION` | Un ADMIN intenta desactivarse o quitarse el rol ADMIN a sí mismo. |
+| 409 | `AGENT_IMMUTABLE` | Un ADMIN intenta cambiar el rol de la cuenta Agente IA (RN-15). |
 | 500 | `INTERNAL_ERROR` | Error no controlado (mensaje genérico). |
 
 Errores comunes a toda ruta protegida: `401 UNAUTHORIZED`. Errores comunes a toda ruta con `:id`: `400 VALIDATION_ERROR` (id inválido) y `404 NOT_FOUND`.
 
 ### Objetos de respuesta
 
-**User** (campos públicos)
+**User** (campos públicos, incluido `isAgent`)
 ```json
-{ "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "role": "DEVELOPER", "active": true, "createdAt": "2026-12-05T10:00:00.000Z" }
+{ "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "role": "DEVELOPER", "active": true, "isAgent": false, "createdAt": "2026-12-05T10:00:00.000Z" }
 ```
 
 **UserRef** (usuario embebido en otros recursos)
 ```json
-{ "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev" }
+{ "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "isAgent": false }
 ```
+
+`isAgent` también aparece en `reporter`, `assignee`, `author` y `user` embebidos en bugs, comentarios e historial. `passwordHash` nunca se expone.
 
 **Bug** (elemento de lista)
 ```json
 {
   "id": 42, "title": "Login falla con email en mayúsculas", "status": "EN_PROGRESO", "priority": "ALTA",
-  "reporter": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev" },
-  "assignee": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev" },
+  "reporter": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev", "isAgent": false },
+  "assignee": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "isAgent": false },
   "createdAt": "2026-12-05T10:00:00.000Z", "updatedAt": "2026-12-05T11:00:00.000Z", "closedAt": null
 }
 ```
@@ -79,12 +83,12 @@ Errores comunes a toda ruta protegida: `401 UNAUTHORIZED`. Errores comunes a tod
 
 **Comment**
 ```json
-{ "id": 7, "bugId": 42, "body": "Reproducido en Chrome 131.", "author": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev" }, "createdAt": "2026-12-05T11:05:00.000Z" }
+{ "id": 7, "bugId": 42, "body": "Reproducido en Chrome 131.", "author": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "isAgent": false }, "createdAt": "2026-12-05T11:05:00.000Z" }
 ```
 
 **HistoryEntry**
 ```json
-{ "id": 15, "bugId": 42, "field": "status", "oldValue": "ABIERTO", "newValue": "EN_PROGRESO", "user": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev" }, "createdAt": "2026-12-05T11:00:00.000Z" }
+{ "id": 15, "bugId": 42, "field": "status", "oldValue": "ABIERTO", "newValue": "EN_PROGRESO", "user": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "isAgent": false }, "createdAt": "2026-12-05T11:00:00.000Z" }
 ```
 
 ---
@@ -106,6 +110,7 @@ Errores comunes a toda ruta protegida: `401 UNAUTHORIZED`. Errores comunes a tod
 
 ### `POST /api/auth/login`
 - **Rol:** público.
+- **Header opcional:** `X-BugPilot-Client: agent-worker`. Obligatorio solo para las credenciales del usuario con `isAgent: true` (RN-16); worker y MCP lo envían. No reemplaza las credenciales.
 - **Body:**
 
 | Campo | Tipo | Validación |
@@ -117,10 +122,10 @@ Errores comunes a toda ruta protegida: `401 UNAUTHORIZED`. Errores comunes a tod
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev", "role": "ADMIN", "active": true, "createdAt": "2026-12-05T10:00:00.000Z" }
+  "user": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev", "role": "ADMIN", "active": true, "isAgent": false, "createdAt": "2026-12-05T10:00:00.000Z" }
 }
 ```
-- **Errores:** `400 VALIDATION_ERROR`; `401 INVALID_CREDENTIALS` (email inexistente o contraseña incorrecta); `403 USER_INACTIVE` (RN-02).
+- **Errores:** `400 VALIDATION_ERROR`; `401 INVALID_CREDENTIALS` (email inexistente o contraseña incorrecta); `403 USER_INACTIVE` (RN-02), `AGENT_LOGIN_RESTRICTED` (credenciales correctas del agente sin la cabecera requerida).
 
 ### `GET /api/auth/me`
 - **Rol:** auth.
@@ -157,6 +162,8 @@ Errores comunes a toda ruta protegida: `401 UNAUTHORIZED`. Errores comunes a tod
 | `password` | string | Obligatorio, 8–128 (RN-13). Se guarda con bcrypt. |
 | `role` | `"ADMIN"` \| `"DEVELOPER"` | Obligatorio. |
 
+`isAgent` no es un campo aceptado: los usuarios creados por la API siempre tienen `isAgent: false` (RN-15).
+
 - **201:** **User** creado (`active: true`).
 - **Errores:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN` (no ADMIN), `409 EMAIL_IN_USE`.
 
@@ -171,9 +178,11 @@ Errores comunes a toda ruta protegida: `401 UNAUTHORIZED`. Errores comunes a tod
 | `role` | `"ADMIN"` \| `"DEVELOPER"` | Opcional. |
 | `active` | boolean | Opcional. `false` = desactivar (RN-02). |
 
+`isAgent` no se puede cambiar por esta ruta. No se permite cambiar a `DEVELOPER` el rol de la cuenta agente (RN-15).
+
 - **Reglas:** un ADMIN no puede poner `active: false` ni `role: "DEVELOPER"` sobre sí mismo (evita quedarse sin administradores). Desactivar no desasigna bugs.
 - **200:** **User** actualizado.
-- **Errores:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 SELF_MODIFICATION`.
+- **Errores:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 SELF_MODIFICATION`, `AGENT_IMMUTABLE`.
 
 ---
 
@@ -200,8 +209,8 @@ Los filtros se combinan con AND. Una página fuera de rango devuelve `data: []` 
 ```json
 {
   "data": [{ "id": 42, "title": "Login falla con email en mayúsculas", "status": "EN_PROGRESO", "priority": "ALTA",
-             "reporter": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev" },
-             "assignee": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev" },
+             "reporter": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev", "isAgent": false },
+             "assignee": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "isAgent": false },
              "createdAt": "2026-12-05T10:00:00.000Z", "updatedAt": "2026-12-05T11:00:00.000Z", "closedAt": null }],
   "page": 1, "pageSize": 10, "total": 1
 }
@@ -223,7 +232,7 @@ Los filtros se combinan con AND. Una página fuera de rango devuelve `data: []` 
 - **201:** **BugDetail**.
 ```json
 { "id": 43, "title": "Botón guardar no responde", "description": "Al pulsar guardar en el perfil no ocurre nada.", "stepsToReproduce": "1. Ir a perfil\n2. Pulsar Guardar", "status": "ABIERTO", "priority": "MEDIA",
-  "reporter": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev" }, "assignee": null,
+  "reporter": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "isAgent": false }, "assignee": null,
   "createdAt": "2026-12-05T12:00:00.000Z", "updatedAt": "2026-12-05T12:00:00.000Z", "closedAt": null }
 ```
 - **Errores:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`.
@@ -286,6 +295,8 @@ Los filtros se combinan con AND. Una página fuera de rango devuelve `data: []` 
 | `ABIERTO` / `EN_PROGRESO` | `CERRADO` | ADMIN | `comment` obligatorio (motivo) | `closedAt = now()` |
 | `CERRADO` | `ABIERTO` | ADMIN | — | `closedAt = null` (RN-12); se conserva el asignado |
 
+Para un usuario `isAgent: true` (RN-17), solo están permitidas las dos primeras transiciones y únicamente cuando el bug está asignado a ese usuario. No puede pedir las demás transiciones aunque sea el asignado.
+
 - **Orden de verificación (determinista):**
   1. Bug existe → si no, `404 NOT_FOUND`.
   2. La transición está en la tabla (un cambio al mismo estado no lo está) → si no, `409 INVALID_TRANSITION`.
@@ -320,7 +331,7 @@ Los filtros se combinan con AND. Una página fuera de rango devuelve `data: []` 
 |---|---|---|
 | `body` | string | Obligatorio, 1–2000 tras `trim` (RN-11). |
 
-- **Reglas:** bug `CERRADO` → `409 BUG_CLOSED` (RN-09). No genera historial.
+- **Reglas:** bug `CERRADO` → `409 BUG_CLOSED` (RN-09). No genera historial. Excepción RN-17: el usuario agente solo puede comentar bugs asignados a él.
 - **201:** **Comment** creado.
 - **Errores:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 BUG_CLOSED`.
 
@@ -335,8 +346,8 @@ Los filtros se combinan con AND. Una página fuera de rango devuelve `data: []` 
 - **200:** array de **HistoryEntry**.
 ```json
 [
-  { "id": 14, "bugId": 42, "field": "assigneeId", "oldValue": null, "newValue": "2", "user": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev" }, "createdAt": "2026-12-05T10:30:00.000Z" },
-  { "id": 15, "bugId": 42, "field": "status", "oldValue": "ABIERTO", "newValue": "EN_PROGRESO", "user": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev" }, "createdAt": "2026-12-05T11:00:00.000Z" }
+  { "id": 14, "bugId": 42, "field": "assigneeId", "oldValue": null, "newValue": "2", "user": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev", "isAgent": false }, "createdAt": "2026-12-05T10:30:00.000Z" },
+  { "id": 15, "bugId": 42, "field": "status", "oldValue": "ABIERTO", "newValue": "EN_PROGRESO", "user": { "id": 2, "name": "Ana Dev", "email": "ana@bugpilot.dev", "isAgent": false }, "createdAt": "2026-12-05T11:00:00.000Z" }
 ]
 ```
 - **Errores:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`.
@@ -367,7 +378,7 @@ Los filtros se combinan con AND. Una página fuera de rango devuelve `data: []` 
   "openCritical": 2,
   "assignedToMe": 3,
   "recent": [{ "id": 20, "title": "Error 500 al exportar", "status": "ABIERTO", "priority": "CRITICA",
-               "reporter": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev" }, "assignee": null,
+               "reporter": { "id": 1, "name": "Admin", "email": "admin@bugpilot.dev", "isAgent": false }, "assignee": null,
                "createdAt": "2026-12-05T12:00:00.000Z", "updatedAt": "2026-12-05T12:00:00.000Z", "closedAt": null }]
 }
 ```

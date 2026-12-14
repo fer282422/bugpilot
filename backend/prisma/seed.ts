@@ -4,12 +4,15 @@ import { prisma } from '../src/config/prisma';
 import type { BugPriority, BugStatus } from '../src/constants';
 
 const demoUsers = {
-  admin: { name: 'Camila Rojas', email: 'admin@bugpilot.dev', role: 'ADMIN', active: true },
-  ana: { name: 'Ana García', email: 'ana@bugpilot.dev', role: 'DEVELOPER', active: true },
-  luis: { name: 'Luis Mendoza', email: 'luis@bugpilot.dev', role: 'DEVELOPER', active: true },
+  admin: { name: 'Camila Rojas', email: 'admin@bugpilot.dev', role: 'ADMIN', active: true, isAgent: false },
+  ana: { name: 'Ana García', email: 'ana@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: false },
+  luis: { name: 'Luis Mendoza', email: 'luis@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: false },
   // RN-02: conserva una cuenta inactiva para la demo de permisos.
-  sofia: { name: 'Sofía Torres', email: 'sofia@bugpilot.dev', role: 'DEVELOPER', active: false },
-  triage: { name: 'Triage Bot', email: 'triage-bot@bugpilot.dev', role: 'DEVELOPER', active: true },
+  sofia: { name: 'Sofía Torres', email: 'sofia@bugpilot.dev', role: 'DEVELOPER', active: false, isAgent: false },
+  triage: { name: 'Triage Bot', email: 'triage-bot@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: false },
+  agent: { name: 'Agente IA', email: 'agente-ia@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: true },
+  // Cuenta de servicio que usa la tienda de demostración para reportar bugs.
+  tienda: { name: 'Tienda RapiEntrega (reportes)', email: 'tienda@bugpilot.dev', role: 'DEVELOPER', active: true, isAgent: false },
 } as const;
 
 type TeamMember = 'admin' | 'ana' | 'luis' | 'sofia';
@@ -203,6 +206,32 @@ const fixtures: DemoBug[] = [
 const demoPrefix = 'Demo: ';
 const hour = 60 * 60 * 1000;
 const minute = 60 * 1000;
+const plantedBugs = [
+  {
+    title: 'El cupón de bienvenida se aplica dos veces al total del carrito',
+    description:
+      'Al consultar el total con el cupón BIENVENIDA10, el descuento del 10% se aplica dos veces y el redondeo no coincide con una sola aplicación monetaria a dos decimales. Para un subtotal de USD 5.83, el total esperado es USD 5.25, pero la API devuelve un monto menor.',
+    stepsToReproduce:
+      '1. Agregar Café molido (USD 3.33) al carrito.\n2. Agregar Pan artesanal (USD 2.50) al carrito.\n3. Consultar GET /api/cart/total?coupon=BIENVENIDA10.\n4. Comparar el resultado con un descuento único del 10% y redondeo final a dos decimales.',
+    priority: 'ALTA',
+  },
+  {
+    title: 'La búsqueda refleja HTML del término sin escapar',
+    description:
+      'La página de búsqueda inserta directamente en su respuesta HTML el término enviado en q. Un término que contiene etiquetas script se devuelve como marcado ejecutable en lugar de texto escapado.',
+    stepsToReproduce:
+      '1. Solicitar GET /search?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E.\n2. Revisar el HTML de la respuesta.\n3. Confirmar que el elemento script se devuelve sin escapar.',
+    priority: 'CRITICA',
+  },
+  {
+    title: 'El endpoint de clientes devuelve datos personales sin autenticación',
+    description:
+      'GET /api/admin/customers expone nombres, correos y direcciones de clientes sin verificar una sesión administrativa. Cualquier cliente puede consultar esos datos aunque no haya iniciado sesión.',
+    stepsToReproduce:
+      '1. Omitir la cabecera Authorization.\n2. Solicitar GET /api/admin/customers.\n3. Confirmar que la respuesta contiene nombres, correos y direcciones de clientes.',
+    priority: 'CRITICA',
+  },
+] as const;
 
 function buildBug(fixture: DemoBug, users: UserIds, createdAt: Date): Prisma.BugUncheckedCreateInput {
   let status: BugStatus = 'ABIERTO';
@@ -258,15 +287,17 @@ function buildBug(fixture: DemoBug, users: UserIds, createdAt: Date): Prisma.Bug
   };
 }
 
-export async function main() {
-  const [adminHash, devHash, triageHash] = await Promise.all([
+export async function seedDemoData() {
+  const [adminHash, devHash, triageHash, agentHash, storeHash] = await Promise.all([
     bcrypt.hash('Admin123!', 10),
     bcrypt.hash('Dev12345!', 10),
     bcrypt.hash('Triage123!', 10),
+    bcrypt.hash('Agent123!', 10),
+    bcrypt.hash('Tienda123!', 10),
   ]);
   const now = Date.now();
 
-  await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     async function upsertUser(key: keyof typeof demoUsers, passwordHash: string) {
       const data = { ...demoUsers[key], passwordHash };
       return tx.user.upsert({ where: { email: data.email }, update: data, create: data });
@@ -277,10 +308,17 @@ export async function main() {
     const luis = await upsertUser('luis', devHash);
     const sofia = await upsertUser('sofia', devHash);
     await upsertUser('triage', triageHash);
+    const agent = await upsertUser('agent', agentHash);
+    await upsertUser('tienda', storeHash);
     const users = { admin: admin.id, ana: ana.id, luis: luis.id, sofia: sofia.id };
 
-    // Mantiene el prefijo reservado por el seed anterior para sustituir sus datos.
-    const demoBugs = { title: { startsWith: demoPrefix } };
+    // Reemplaza los 22 bugs de RapiEntrega y los tres casos plantados al repetir la seed.
+    const demoBugs: Prisma.BugWhereInput = {
+      OR: [
+        { title: { startsWith: demoPrefix } },
+        { title: { in: plantedBugs.map(({ title }) => title) } },
+      ],
+    };
     await tx.comment.deleteMany({ where: { bug: demoBugs } });
     await tx.bugHistory.deleteMany({ where: { bug: demoBugs } });
     await tx.bug.deleteMany({ where: demoBugs });
@@ -290,9 +328,31 @@ export async function main() {
       const createdAt = new Date(now - hoursAgo * hour);
       await tx.bug.create({ data: buildBug(fixture, users, createdAt) });
     }
+
+    for (const plantedBug of plantedBugs) {
+      await tx.bug.create({
+        data: {
+          title: plantedBug.title,
+          description: plantedBug.description,
+          stepsToReproduce: plantedBug.stepsToReproduce,
+          priority: plantedBug.priority,
+          status: 'ABIERTO',
+          reporterId: admin.id,
+          assigneeId: null,
+          createdAt: new Date(now),
+        },
+      });
+    }
+
+    return { agent, plantedBugTitles: plantedBugs.map(({ title }) => title) };
   });
 
-  process.stdout.write(`Seed de RapiEntrega listo: 1 ADMIN, 4 DEVELOPER y ${fixtures.length} bugs de demostración.\n`);
+  return { ...result, bugCount: fixtures.length + plantedBugs.length };
+}
+
+export async function main() {
+  const { bugCount } = await seedDemoData();
+  process.stdout.write(`Seed de RapiEntrega listo: 1 ADMIN, 5 DEVELOPER humanos, 1 Agente IA y ${bugCount} bugs de demostración.\n`);
 }
 
 if (require.main === module) {

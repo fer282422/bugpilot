@@ -10,6 +10,7 @@ function publicUser(user: {
   email: string;
   role: string;
   active: boolean;
+  isAgent: boolean;
   createdAt: Date;
   passwordHash: string;
 }) {
@@ -19,6 +20,7 @@ function publicUser(user: {
     email: user.email,
     role: user.role,
     active: user.active,
+    isAgent: user.isAgent,
     createdAt: user.createdAt,
   };
 }
@@ -37,11 +39,11 @@ export async function listUsers(active?: boolean) {
 }
 
 export async function createUser(input: CreateUserInput) {
-  // RN-01, RN-13: la creación es solo ADMIN y la contraseña se guarda con bcrypt.
+  // RN-01, RN-13, RN-15: la creación es solo ADMIN; los usuarios API no son agentes.
   const passwordHash = await bcrypt.hash(input.password, 10);
   try {
     const user = await prisma.user.create({
-      data: { name: input.name, email: input.email, passwordHash, role: input.role, active: true },
+      data: { name: input.name, email: input.email, passwordHash, role: input.role, active: true, isAgent: false },
     });
     return publicUser(user);
   } catch (error) {
@@ -56,6 +58,11 @@ export async function updateUser(actor: AuthUser, id: number, input: UpdateUserI
   // RN-01: no se borran usuarios; solo se modifica su perfil, rol o estado activo.
   const target = await prisma.user.findUnique({ where: { id } });
   if (!target) throw new AppError(404, 'NOT_FOUND', 'Usuario no encontrado');
+
+  // RN-15: la cuenta sistema conserva su rol DEVELOPER.
+  if (target.isAgent && input.role !== undefined && input.role !== target.role) {
+    throw new AppError(409, 'AGENT_IMMUTABLE', 'La identidad del Agente IA es administrada por el sistema');
+  }
 
   // RN-01: un ADMIN no puede desactivarse ni quitarse el rol de ADMIN a sí mismo.
   if (actor.id === target.id && (input.active === false || input.role === 'DEVELOPER')) {

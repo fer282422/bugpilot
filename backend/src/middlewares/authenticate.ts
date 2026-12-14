@@ -38,6 +38,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
       email: user.email,
       role: user.role as 'ADMIN' | 'DEVELOPER',
       active: user.active,
+      isAgent: user.isAgent,
       createdAt: user.createdAt,
     };
     next();

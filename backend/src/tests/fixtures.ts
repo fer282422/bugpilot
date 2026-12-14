@@ -12,7 +12,7 @@ export async function resetDatabase() {
 }
 
 export async function makeUser(
-  overrides: Partial<Pick<User, 'name' | 'email' | 'role' | 'active'>> = {},
+  overrides: Partial<Pick<User, 'name' | 'email' | 'role' | 'active' | 'isAgent'>> = {},
 ) {
   const index = await prisma.user.count();
   return prisma.user.create({
@@ -21,6 +21,7 @@ export async function makeUser(
       email: overrides.email ?? `user${index}@bugpilot.dev`,
       role: overrides.role ?? 'DEVELOPER',
       active: overrides.active ?? true,
+      isAgent: overrides.isAgent ?? false,
       passwordHash: await bcrypt.hash('TestPass123!', 4),
     },
   });
