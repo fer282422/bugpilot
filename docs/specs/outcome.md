@@ -1,7 +1,7 @@
 # Outcome — BugPilot
 
-> **Estado:** aprobado por el director del proyecto el 14-dic-2026 para la funcionalidad "Agente IA asignable".
-> **Issue:** #33 · **Milestone:** M8 Agente IA asignable
+> **Estado:** borrador del agente `product-owner` para aprobación del director del proyecto.
+> **Issue:** #2 · **Milestone:** M1 Specs
 > **Documentos relacionados:** [`business-rules.md`](business-rules.md) · [`acceptance-criteria.md`](acceptance-criteria.md) · `architecture.md` · `data-model.md` · `api.md` · `ux-ui.md`
 
 ---
@@ -31,18 +31,22 @@ El proyecto además sirve como caso de estudio del curso: se construye con un **
 | Rol | Quién es | Qué necesita | Permisos clave (detalle en `business-rules.md` §3) |
 |---|---|---|---|
 | `ADMIN` | Líder técnico / QA lead / director del equipo | Controlar quién trabaja en qué, decidir el cierre de bugs, administrar el equipo | Crea y desactiva usuarios, cambia roles, asigna/reasigna bugs, cambia prioridad, cierra y reabre bugs, edita cualquier bug |
-| `DEVELOPER` | Desarrollador del equipo o usuario especial Agente IA | Reportar bugs, ver los que tiene asignados, avanzar su estado y comentar | Los desarrolladores humanos mantienen los permisos actuales. El Agente IA solo trabaja en bugs asignados: los pasa de `ABIERTO` a `EN_PROGRESO` y de `EN_PROGRESO` a `RESUELTO`, y deja comentarios de diagnóstico y del PR. No cierra bugs. |
+| `DEVELOPER` | Desarrollador del equipo | Reportar bugs, ver los que tiene asignados, avanzar su estado y comentar | Crea bugs, edita los bugs que reportó, cambia el estado de los bugs asignados a él (sin cerrarlos), comenta |
 
 Usuarios no autenticados: solo pueden ver la pantalla de login y el endpoint de salud (`/api/health`).
 
 **Agente IA asignable (M8):** una cuenta especial `DEVELOPER` con `isAgent = true`. El ADMIN puede asignarle bugs. Un worker separado procesa únicamente el código de `demo-app/`, revisa vulnerabilidades, implementa una corrección con pruebas en una rama y abre un PR. Deja el diagnóstico y el enlace al PR en comentarios; el historial registra asignación y cambios de estado. Un ADMIN revisa el PR y cierra el bug. El worker no hace merge ni cierra bugs.
+
+Usuario externo **(extra, M7)**: un agente de IA que, a través del MCP server de BugPilot, consulta bugs y, según las herramientas permitidas, registra bugs o agrega comentarios usando el token de un usuario real (hereda sus permisos). El agente de triage usa `list_bugs`, `get_bug`, `add_comment`, `get_stats` y `list_users`, con `BUGPILOT_TOOLS` para no registrar `create_bug`; solo comenta sugerencias y la decisión final de prioridad, asignación y estado corresponde a una persona.
+
+Usuario externo **(extra, M7)**: un agente de IA que, a través del MCP server de BugPilot, consulta bugs y, según las herramientas permitidas, registra bugs o agrega comentarios usando el token de un usuario real (hereda sus permisos). El agente de triage usa `list_bugs`, `get_bug`, `add_comment`, `get_stats` y `list_users`, con `BUGPILOT_TOOLS` para no registrar `create_bug`; solo comenta sugerencias y la decisión final de prioridad, asignación y estado corresponde a una persona.
 
 ## 4. Objetivos del MVP (medibles)
 
 | # | Objetivo | Indicador | Meta |
 |---|---|---|---|
 | O-1 | Cubrir el flujo completo de vida de un bug | Flujo *crear → asignar → EN_PROGRESO → comentar → RESUELTO → CERRADO → historial* ejecutable de principio a fin | 1 prueba E2E Playwright en verde |
-| O-2 | Cumplir las reglas de negocio | Reglas RN-01..RN-20 con al menos una prueba automatizada que las verifica | Reglas implementadas cubiertas por pruebas |
+| O-2 | Cumplir las reglas de negocio | Reglas RN-01..RN-14 con al menos una prueba automatizada que las verifica | 14/14 reglas cubiertas |
 | O-3 | Cumplir los criterios de aceptación | Escenarios AC-xx.y trazados a pruebas (unitarias, integración, componentes o E2E) | ≥ 90% de los escenarios automatizados; el resto verificados manualmente y anotados en `test-plan.md` |
 | O-4 | Calidad del backend | Cobertura de líneas del backend (`vitest --coverage`) | ≥ 70% |
 | O-5 | Integración continua | PRs hacia `develop`/`main` con CI (lint + tests) en verde antes del merge | 100% de los PRs mergeados |
@@ -60,7 +64,7 @@ Usuarios no autenticados: solo pueden ver la pantalla de login y el endpoint de 
 | M4 | Dashboard | Totales por estado y prioridad (gráficas), críticos abiertos, "mis bugs asignados", últimos bugs. | HU-13 |
 | M5 | API REST + BD | API Express documentada con OpenAPI/Swagger (`/api/docs`), SQLite vía Prisma. | Transversal |
 | M6 | Pruebas y documentación | Pruebas unitarias, integración, componentes y E2E; CI en GitHub Actions; specs, README, diagramas, AI log. | Transversal |
-| M7 *(extra)* | MCP server de BugPilot | Servidor MCP (stdio) que expone la API como herramientas (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`). **Es opcional**: es lo primero que se recorta si hay atraso (PLAN.md §8). | Issue #20 |
+| M7 *(extra)* | MCP server y agente de triage | Servidor MCP (stdio) que expone la API como herramientas (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`, `list_users`). `BUGPILOT_TOOLS` limita el registro; Triage Bot solo consulta y agrega comentarios con `list_bugs`, `get_bug`, `add_comment`, `get_stats` y `list_users`. El equipo humano decide prioridad, asignación y estado. **Es opcional**: es lo primero que se recorta si hay atraso (PLAN.md §8). | Issue #20 |
 | M8 | Agente IA asignable | Usuario especial identificable por `isAgent`, login de agente restringido al cliente `agent-worker`, permisos acotados, worker aislado para `demo-app/` y revisión humana del PR antes del cierre. | Issue #33 |
 
 ## 6. Fuera de alcance
@@ -108,7 +112,7 @@ Lo siguiente **no** se implementa en este MVP (cualquier pedido en este sentido 
 El MVP se considera **exitoso** si, al cierre del milestone M4:
 
 1. Las 13 historias (HU-01..HU-13) están implementadas y sus criterios de aceptación pasan.
-2. Las reglas de negocio aplicables están cubiertas por pruebas automatizadas (O-2), incluidas RN-15..RN-20 del Agente IA.
+2. Las 14 reglas de negocio están cubiertas por pruebas automatizadas (O-2).
 3. La cobertura del backend es ≥ 70% y el CI está en verde en `main` (O-4, O-5).
 4. La demo de PLAN.md §12 se ejecuta en ≤ 90 s, incluyendo un intento de transición inválida que devuelve **409** (O-7).
 5. El repositorio muestra trazabilidad completa issue → rama → commits marcados → PR → review → merge, y el `ai-log.md` registra al menos una intervención humana por fase (O-6).

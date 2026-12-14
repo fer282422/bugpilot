@@ -11,7 +11,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.d.ts', 'src/server.ts', 'src/tests/**'],
-      reporter: ['text', 'text-summary'],
+      reporter: ['text', 'text-summary', 'html'],
       thresholds: { statements: 70, branches: 65, functions: 70, lines: 70 },
     },
   },

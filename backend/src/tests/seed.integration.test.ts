@@ -49,7 +49,7 @@ describe('seed de demostración', () => {
     await seedDemoData();
     expect(await prisma.user.count({ where: { email: 'agente-ia@bugpilot.dev' } })).toBe(1);
     expect(await prisma.bug.count({ where: { title: { in: firstRun.plantedBugTitles } } })).toBe(3);
-    expect(await prisma.bug.count({ where: { title: { startsWith: 'Demo: ' } } })).toBe(20);
-    expect(await prisma.bug.count()).toBe(23);
+    expect(await prisma.bug.count({ where: { title: { startsWith: 'Demo: ' } } })).toBe(22);
+    expect(await prisma.bug.count()).toBe(25);
   });
 });
