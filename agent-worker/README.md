@@ -42,6 +42,7 @@ Copy-Item .env.example .env
 | `AGENT_EMAIL` | `agente-ia@bugpilot.dev` | Cuenta del seed. |
 | `AGENT_PASSWORD` | `Agent123!` | Contraseña de la cuenta del seed. |
 | `AGENT_CODER` | `auto` | `auto`, `codex`, `opencode` o `custom`. |
+| `AGENT_CODER_EFFORT` | `low` | Esfuerzo de Codex CLI: `minimal`, `low`, `medium`, `high` o `xhigh`. `low` suele resolver bugs pequeños en 1–3 min; para bugs complejos se puede subir a `medium` o `high`. No aplica a OpenCode ni `custom`. |
 | `AGENT_CODER_MODEL` | `opencode/deepseek-v4.1-flash-free` | Modelo de OpenCode. |
 | `AGENT_CODER_CMD` | vacío | Comando personalizado; recibe el prompt por stdin. |
 | `OPENCODE_BIN` | `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe` | Ruta del ejecutable OpenCode. |

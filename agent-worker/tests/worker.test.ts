@@ -16,6 +16,7 @@ const config: WorkerConfig = {
   agentEmail: 'agente-ia@bugpilot.dev',
   agentPassword: 'Agent123!',
   coderMode: 'auto',
+  coderEffort: 'low',
   coderModel: 'opencode/deepseek-v4.1-flash-free',
   coderCommand: '',
   openCodeBin: 'opencode-cli',

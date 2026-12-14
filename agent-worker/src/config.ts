@@ -1,12 +1,14 @@
 import path from 'node:path';
 
 export type CoderMode = 'auto' | 'codex' | 'opencode' | 'custom';
+export type CoderEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
 
 export interface WorkerConfig {
   apiUrl: string;
   agentEmail: string;
   agentPassword: string;
   coderMode: CoderMode;
+  coderEffort: CoderEffort;
   coderModel: string;
   coderCommand: string;
   openCodeBin: string;
@@ -45,6 +47,10 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
   if (!['auto', 'codex', 'opencode', 'custom'].includes(coderMode)) {
     throw new Error('AGENT_CODER debe ser auto, codex, opencode o custom');
   }
+  const coderEffort = (env.AGENT_CODER_EFFORT?.trim().toLowerCase() || 'low') as CoderEffort;
+  if (!['minimal', 'low', 'medium', 'high', 'xhigh'].includes(coderEffort)) {
+    throw new Error('AGENT_CODER_EFFORT debe ser minimal, low, medium, high o xhigh');
+  }
   const localAppData = env.LOCALAPPDATA;
   const defaultOpenCodeBin = localAppData
     ? path.join(localAppData, 'Programs', 'ai.opencode.desktop', 'resources', 'opencode-cli.exe')
@@ -59,6 +65,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     agentEmail,
     agentPassword,
     coderMode,
+    coderEffort,
     coderModel: env.AGENT_CODER_MODEL?.trim() || DEFAULT_OPEN_CODE_MODEL,
     coderCommand: env.AGENT_CODER_CMD?.trim() ?? '',
     openCodeBin: env.OPENCODE_BIN?.trim() || defaultOpenCodeBin,

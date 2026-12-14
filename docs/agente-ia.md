@@ -218,6 +218,7 @@ credenciales del agente según el README de esa carpeta y, para la demo, desacti
 | `BUGPILOT_API_URL` | `http://localhost:3100/api` | URL base de la API, incluido `/api`. |
 | `AGENT_EMAIL` / `AGENT_PASSWORD` | credenciales del seed | Cuenta especial del Agente IA. |
 | `AGENT_CODER` | `auto` | `auto`, `codex`, `opencode` o `custom`. `auto` intenta Codex con sesión y luego OpenCode. |
+| `AGENT_CODER_EFFORT` | `low` | Esfuerzo de razonamiento para Codex CLI (`minimal`, `low`, `medium`, `high` o `xhigh`); `low` suele resolver bugs pequeños en 1–3 min y se puede subir a `medium` o `high` para bugs complejos. No aplica a OpenCode ni `custom`. |
 | `AGENT_CODER_MODEL` | `opencode/deepseek-v4.1-flash-free` | Modelo predeterminado gratuito de OpenCode. |
 | `AGENT_CODER_CMD` | vacío | Comando para `AGENT_CODER=custom`; lee el prompt desde stdin. |
 | `OPENCODE_BIN` | `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe` | Ruta alternativa al ejecutable OpenCode. |
