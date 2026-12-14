@@ -9,6 +9,38 @@ La tienda vive en [`demo-app/`](../demo-app/) y sus tres fallos están descritos
 [`demo-app/PLANTED_BUGS.md`](../demo-app/PLANTED_BUGS.md). **No los corrijas a mano durante la demo**:
 el objetivo es que el Agente IA los diagnostique y los arregle.
 
+## Requisitos para probar el Agente IA
+
+Se necesita Node.js 22+, Git y acceso local a la API de BugPilot. El worker funciona sin instalar un
+motor de IA: al no encontrar uno deja el bug `ABIERTO` y comenta cómo instalarlo. En Windows puedes
+usar cualquiera de estas opciones:
+
+### Codex CLI (ChatGPT)
+
+En PowerShell instala Codex CLI con el instalador oficial y después inicia sesión con tu cuenta de
+ChatGPT:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
+codex
+codex login status
+```
+
+En la primera ejecución de `codex`, elige **Sign in with ChatGPT**. El worker utiliza el modelo
+`gpt-6-luna` y `codex exec`.
+
+### OpenCode (preset gratuito)
+
+Descarga e instala OpenCode Desktop para Windows desde [opencode.ai](https://opencode.ai/download).
+El worker busca su CLI en
+`%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe`. Si lo instalaste en otra
+ruta, define `OPENCODE_BIN` con la ruta completa del ejecutable. El preset usa
+`opencode/deepseek-v4.1-flash-free`; OpenCode ofrece binarios CLI independientes y documentación en
+[opencode.ai/docs](https://opencode.ai/docs/).
+
+El modo `auto` prefiere Codex CLI si `codex login status` confirma una sesión; si no, prueba
+OpenCode. No es necesario instalar ambos.
+
 ## 1. Componentes y puertos
 
 | Componente | Directorio | Puerto sugerido | Notas |
@@ -181,6 +213,21 @@ El worker es un proceso separado (`agent-worker/`) que inicia sesión con la cue
 usando la cabecera `X-BugPilot-Client: agent-worker` (RN-16). Configura la URL de BugPilot y las
 credenciales del agente según el README de esa carpeta y, para la demo, desactiva la apertura de PR:
 
+| Variable | Default | Uso |
+| --- | --- | --- |
+| `BUGPILOT_API_URL` | `http://localhost:3100/api` | URL base de la API, incluido `/api`. |
+| `AGENT_EMAIL` / `AGENT_PASSWORD` | credenciales del seed | Cuenta especial del Agente IA. |
+| `AGENT_CODER` | `auto` | `auto`, `codex`, `opencode` o `custom`. `auto` intenta Codex con sesión y luego OpenCode. |
+| `AGENT_CODER_MODEL` | `opencode/deepseek-v4.1-flash-free` | Modelo predeterminado gratuito de OpenCode. |
+| `AGENT_CODER_CMD` | vacío | Comando para `AGENT_CODER=custom`; lee el prompt desde stdin. |
+| `OPENCODE_BIN` | `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe` | Ruta alternativa al ejecutable OpenCode. |
+| `AGENT_REPO_DIR` | raíz del repositorio actual | Ruta de la raíz del repositorio Git que contiene `demo-app/`. |
+| `AGENT_OPEN_PR` | `false` | `false`: commit local, sin push; `true`: push y PR a `develop` con `gh`. |
+| `POLL_INTERVAL_MS` | `30000` | Intervalo del modo daemon, en milisegundos. |
+
+Define estas variables en `agent-worker/.env` o en el entorno de PowerShell. El archivo de ejemplo es
+[`agent-worker/.env.example`](../agent-worker/.env.example).
+
 ```powershell
 $env:BUGPILOT_API_URL = 'http://localhost:3100/api'
 $env:AGENT_OPEN_PR = 'false'
@@ -188,10 +235,12 @@ $env:AGENT_OPEN_PR = 'false'
 npm start --prefix agent-worker
 ```
 
-Con `AGENT_OPEN_PR=false` el worker no abre un PR: deja la corrección en una rama local y publica en
-el bug un comentario con el diagnóstico, la revisión de vulnerabilidades y el nombre de la rama o el
-SHA del commit. Después pasa el bug a `RESUELTO`. Nunca hace merge ni cierra el bug; el cierre queda
-para el ADMIN (RN-15, RN-19, RN-20).
+Con `AGENT_OPEN_PR=false` el worker no hace push: deja el commit en la rama local y publica en el bug
+el diagnóstico, la revisión de vulnerabilidades, el resultado de pruebas y el nombre de la rama/SHA.
+El bug permanece `EN_PROGRESO` hasta que exista un PR revisable; RN-19 requiere que el enlace al PR se
+comente antes de pasarlo a `RESUELTO`. Para probar el ciclo completo con PR, configura
+`AGENT_OPEN_PR=true` y autentica GitHub CLI (`gh auth login`). Nunca hace merge ni cierra el bug; el
+cierre queda para el ADMIN (RN-15, RN-19, RN-20).
 
 Si el worker no está en tu rama actual, ejecútalo desde la rama donde esté implementado. Los cambios
 que produce siempre están limitados a `demo-app/` (RN-18).
@@ -266,3 +315,5 @@ Con la tienda corregida abierta:
 - API de bugs: [`docs/specs/api.md`](specs/api.md).
 - Criterios de aceptación: [`docs/specs/acceptance-criteria.md`](specs/acceptance-criteria.md)
   (AC-14.x).
+- Instalación de Codex CLI: [guía oficial de Windows](https://github.com/openai/codex#quickstart).
+- Instalación de OpenCode: [sitio oficial](https://opencode.ai/download) y [documentación CLI](https://opencode.ai/docs/).
