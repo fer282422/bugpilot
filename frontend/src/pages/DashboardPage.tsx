@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Bug, CircleAlert, ListTodo, UserRound } from 'lucide-react';
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
   Legend,
   Pie,
@@ -27,16 +29,16 @@ import { PRIORITY_LABELS, relativeDate, STATUS_LABELS } from '../utils/labels';
 import { errorMessage } from '../utils/validation';
 
 const STATUS_COLORS: Record<BugStatus, string> = {
-  ABIERTO: '#3b82f6',
-  EN_PROGRESO: '#8b5cf6',
-  RESUELTO: '#22c55e',
-  CERRADO: '#4b5563',
+  ABIERTO: 'var(--chart-open)',
+  EN_PROGRESO: 'var(--chart-progress)',
+  RESUELTO: 'var(--chart-resolved)',
+  CERRADO: 'var(--chart-neutral)',
 };
 const PRIORITY_COLORS: Record<BugPriority, string> = {
-  BAJA: '#64748b',
-  MEDIA: '#eab308',
-  ALTA: '#f97316',
-  CRITICA: '#b91c1c',
+  BAJA: 'var(--chart-neutral)',
+  MEDIA: 'var(--chart-warning)',
+  ALTA: 'var(--chart-high)',
+  CRITICA: 'var(--chart-critical)',
 };
 
 export function DashboardPage() {
@@ -93,27 +95,27 @@ export function DashboardPage() {
     return (
       <div className="space-y-6" aria-busy="true">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          <h1 className="page-title">Dashboard</h1>
           <Spinner label="Cargando dashboard…" />
         </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <div
               key={index}
-              className="h-28 animate-pulse rounded-lg bg-gray-200 motion-reduce:animate-none"
+              className="skeleton h-28"
             />
           ))}
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="h-72 animate-pulse rounded-lg bg-gray-200 motion-reduce:animate-none" />
-          <div className="h-72 animate-pulse rounded-lg bg-gray-200 motion-reduce:animate-none" />
+          <div className="skeleton h-64" />
+          <div className="skeleton h-64" />
         </div>
       </div>
     );
   if (error || !summary)
     return (
       <div className="space-y-5">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <h1 className="page-title">Dashboard</h1>
         <ErrorAlert
           message={error || 'No se pudo cargar el dashboard.'}
           onRetry={() => setRetryCount((count) => count + 1)}
@@ -128,7 +130,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <h1 className="page-title">Dashboard</h1>
         <Link
           to="/bugs/new"
           className="inline-flex min-h-10 items-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
@@ -137,35 +139,27 @@ export function DashboardPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Link
-          to="/bugs"
-          className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-600"
-        >
-          <p className="text-sm font-medium text-gray-600">Total</p>
-          <p className="mt-2 text-3xl font-semibold">{summary.total}</p>
-        </Link>
-        <Link
-          to="/bugs?status=ABIERTO"
-          className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-600"
-        >
-          <p className="text-sm font-medium text-gray-600">Abiertos</p>
-          <p className="mt-2 text-3xl font-semibold">{summary.byStatus.ABIERTO}</p>
-        </Link>
-        <Link
-          to="/bugs?priority=CRITICA"
-          className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-600"
-        >
-          <p className="text-sm font-medium text-gray-600">Críticos abiertos</p>
-          <p className="mt-2 text-3xl font-semibold">{summary.openCritical}</p>
-        </Link>
-        <Link
-          to={user ? `/bugs?assigneeId=${user.id}` : '/bugs'}
-          className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-600"
-        >
-          <p className="text-sm font-medium text-gray-600">Asignados a mí</p>
-          <p className="mt-2 text-3xl font-semibold">{summary.assignedToMe}</p>
-        </Link>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        {[
+          { label: 'Total', value: summary.total, to: '/bugs', Icon: Bug },
+          { label: 'Abiertos', value: summary.byStatus.ABIERTO, to: '/bugs?status=ABIERTO', Icon: ListTodo },
+          { label: 'Críticos abiertos', value: summary.openCritical, to: '/bugs?priority=CRITICA', Icon: CircleAlert },
+          { label: 'Asignados a mí', value: summary.assignedToMe, to: user ? `/bugs?assigneeId=${user.id}` : '/bugs', Icon: UserRound },
+        ].map(({ label, value, to, Icon }) => (
+          <Link
+            key={label}
+            to={to}
+            className="group rounded-panel border border-line bg-surface p-4 shadow-card transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium text-muted">{label}</p>
+              <span className="grid h-9 w-9 place-items-center rounded-control bg-subtle text-accent transition-colors group-hover:bg-open-bg">
+                <Icon size={19} aria-hidden="true" />
+              </span>
+            </div>
+            <p className="mt-3 tabular-nums text-3xl font-semibold tracking-tight text-ink">{value}</p>
+          </Link>
+        ))}
       </div>
 
       {summary.total === 0 ? (
@@ -191,9 +185,10 @@ export function DashboardPage() {
             >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={statusData} margin={{ top: 8, right: 12, bottom: 8, left: -18 }}>
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip formatter={(value) => [value, 'Bugs']} />
+                  <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 3" />
+                  <XAxis dataKey="name" interval={0} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(value) => [value, 'Bugs']} contentStyle={{ background: 'var(--surface)', borderColor: 'var(--line)', color: 'var(--ink)', borderRadius: 12 }} />
                   <Bar dataKey="count" name="Bugs" radius={[4, 4, 0, 0]}>
                     {statusData.map((entry) => (
                       <Cell key={entry.status} fill={STATUS_COLORS[entry.status]} />
@@ -282,7 +277,7 @@ export function DashboardPage() {
               >
                 <Link
                   to={`/bugs/${bug.id}`}
-                  className="min-w-0 flex-1 font-medium text-blue-800 underline"
+                  className="text-link min-w-0 flex-1"
                 >
                   #{bug.id} {bug.title}
                 </Link>

@@ -19,7 +19,7 @@ El humano es el **director del proyecto**: tú propones, él aprueba.
 
 ## Stack
 - Backend: Node 22, Express 4, TypeScript, Prisma + SQLite, Zod, jsonwebtoken, bcryptjs, Vitest + Supertest.
-- Frontend: React 18, Vite, TypeScript, React Router, Tailwind, Recharts, Vitest + React Testing Library.
+- Frontend: React 18, Vite, TypeScript, React Router, Tailwind, Recharts, `lucide-react` (íconos) y `@fontsource/inter` (tipografía), Vitest + React Testing Library.
 - E2E: Playwright. CI: GitHub Actions. MCP server: `@modelcontextprotocol/sdk`.
 
 ## Convenciones de código

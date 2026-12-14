@@ -188,7 +188,19 @@ export function UserAdminPage() {
           />
         ),
     },
-    { key: 'active', header: 'Estado', render: (item) => (item.active ? 'Activo' : 'Inactivo') },
+    {
+      key: 'active',
+      header: 'Estado',
+      render: (item) => (
+        <span
+          aria-label={`Estado: ${item.active ? 'Activo' : 'Inactivo'}`}
+          className={`inline-flex items-center gap-1.5 rounded-badge px-2.5 py-1 text-xs font-semibold ${item.active ? 'bg-resolved-bg text-resolved' : 'bg-neutral-bg text-neutral'}`}
+        >
+          <span aria-hidden="true">●</span>
+          {item.active ? 'Activo' : 'Inactivo'}
+        </span>
+      ),
+    },
     {
       key: 'actions',
       header: 'Acciones',
@@ -216,7 +228,7 @@ export function UserAdminPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Usuarios</h1>
+        <h1 className="page-title">Usuarios</h1>
         <Button
           type="button"
           onClick={() => {
@@ -237,7 +249,7 @@ export function UserAdminPage() {
           {Array.from({ length: 5 }, (_, index) => (
             <div
               key={index}
-              className="h-10 animate-pulse rounded bg-gray-100 motion-reduce:animate-none"
+              className="skeleton h-10"
             />
           ))}
         </div>

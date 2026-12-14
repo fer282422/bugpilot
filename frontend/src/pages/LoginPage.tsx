@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { Button, ErrorAlert, Input } from '../components/ui';
+import { Logo } from '../components/Logo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { getFieldErrors } from '../api/client';
 
@@ -59,15 +61,19 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-gray-50 p-4">
-      <main className="w-full max-w-md space-y-6">
+    <div className="relative grid min-h-screen place-items-center bg-canvas p-4 sm:p-6">
+      <div className="absolute right-4 top-4 w-40 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+      <main className="w-full max-w-md space-y-6 pt-14">
         <header className="text-center">
-          <Link to="/login" className="text-3xl font-bold text-blue-800">
+          <Link to="/login" className="inline-flex items-center gap-3 text-3xl font-bold text-ink">
+            <Logo size={48} />
             BugPilot
           </Link>
-          <p className="mt-2 text-gray-600">Gestión de bugs para tu equipo</p>
+          <p className="mt-2 text-muted">Gestión de bugs para tu equipo</p>
         </header>
-        <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        <section className="panel p-6 shadow-card sm:p-8">
           <h1 className="mb-5 text-2xl font-semibold">Iniciar sesión</h1>
           <p className="mb-4 text-sm text-gray-600">Los campos con * son obligatorios.</p>
           {error && (

@@ -105,14 +105,14 @@ export function BugFormPage() {
         ‹ Volver a bugs
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold">Nuevo bug</h1>
+        <h1 className="page-title">Nuevo bug</h1>
         <p className="mt-2 text-sm text-gray-600">Los campos con * son obligatorios.</p>
       </div>
       {requestError && <ErrorAlert message={requestError} />}
       <form
         onSubmit={onSubmit}
         noValidate
-        className="space-y-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
+        className="panel space-y-4 p-5 shadow-card sm:p-6"
       >
         <Input
           id="bug-title"

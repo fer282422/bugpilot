@@ -554,7 +554,7 @@ export function BugDetailPage() {
   if (!validId || notFound)
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Bug no encontrado</h1>
+        <h1 className="page-title">Bug no encontrado</h1>
         <p className="text-gray-600">No encontramos el bug solicitado.</p>
         <Link to="/bugs" className="inline-flex min-h-10 items-center text-blue-800 underline">
           Volver a la lista de bugs
@@ -565,10 +565,10 @@ export function BugDetailPage() {
     return (
       <div className="space-y-4" aria-busy="true">
         <Spinner label="Cargando bug…" />
-        <div className="h-24 animate-pulse rounded-lg bg-gray-200 motion-reduce:animate-none" />
+        <div className="skeleton h-24" />
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="h-48 animate-pulse rounded-lg bg-gray-200 motion-reduce:animate-none" />
-          <div className="h-48 animate-pulse rounded-lg bg-gray-200 motion-reduce:animate-none" />
+          <div className="skeleton h-48" />
+          <div className="skeleton h-48" />
         </div>
       </div>
     );
@@ -612,7 +612,7 @@ export function BugDetailPage() {
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-3">
-          <h1 className="text-2xl font-semibold">
+          <h1 className="page-title">
             #{bug.id} {bug.title}
           </h1>
           <div className="flex flex-wrap gap-2">
@@ -647,7 +647,7 @@ export function BugDetailPage() {
         />
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         <Card title="Descripción">
           <p className="whitespace-pre-wrap text-gray-800">{bug.description}</p>
           {bug.stepsToReproduce && (

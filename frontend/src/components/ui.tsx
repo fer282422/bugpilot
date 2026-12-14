@@ -1,3 +1,4 @@
+import { Inbox } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -19,18 +20,18 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-blue-700 text-white hover:bg-blue-800',
-  secondary: 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50',
-  danger: 'bg-red-700 text-white hover:bg-red-800',
-  ghost: 'text-gray-700 hover:bg-gray-100',
+  primary: 'bg-accent text-on-accent hover:bg-accent-hover',
+  secondary: 'border border-control bg-surface text-ink hover:bg-subtle',
+  danger: 'border border-critical bg-critical-bg text-critical hover:brightness-95 dark:hover:brightness-110',
+  ghost: 'text-muted hover:bg-subtle hover:text-ink',
 };
 
 export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   return (
-    <span role="status" className="inline-flex items-center gap-2 text-gray-600">
+    <span role="status" className="inline-flex items-center gap-2 text-muted">
       <span
         aria-hidden="true"
-        className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-blue-700 motion-reduce:animate-none"
+        className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none"
       />
       <span>{label}</span>
     </span>
@@ -50,7 +51,7 @@ export function Button({
     <button
       {...props}
       disabled={disabled || loading}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${BUTTON_VARIANTS[variant]} ${className}`}
+      className={`action disabled:cursor-not-allowed disabled:opacity-60 ${BUTTON_VARIANTS[variant]} ${className}`}
     >
       {loading && (
         <span
@@ -73,7 +74,7 @@ export function Input({ label, error, hint, required, id, className = '', ...pro
   const hintId = hint ? `${fieldId}-hint` : undefined;
   return (
     <div className="space-y-1">
-      <label htmlFor={fieldId} className="block text-sm font-medium text-gray-900">
+      <label htmlFor={fieldId} className="block text-sm font-medium text-ink">
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
@@ -84,7 +85,7 @@ export function Input({ label, error, hint, required, id, className = '', ...pro
         aria-required={required || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={[errorId, hintId].filter(Boolean).join(' ') || undefined}
-        className={`min-h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${error ? 'border-red-700' : ''} ${className}`}
+        className={`field shadow-sm ${error ? 'border-critical' : ''} ${className}`}
       />
       {hint && (
         <p id={hintId} className="text-sm text-gray-600">
@@ -115,7 +116,7 @@ export function Textarea({
   const hintId = hint ? `${fieldId}-hint` : undefined;
   return (
     <div className="space-y-1">
-      <label htmlFor={fieldId} className="block text-sm font-medium text-gray-900">
+      <label htmlFor={fieldId} className="block text-sm font-medium text-ink">
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
@@ -126,7 +127,7 @@ export function Textarea({
         aria-required={required || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={[errorId, hintId].filter(Boolean).join(' ') || undefined}
-        className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${error ? 'border-red-700' : ''} ${className}`}
+        className={`field min-h-[6rem] shadow-sm ${error ? 'border-critical' : ''} ${className}`}
       />
       {hint && (
         <p id={hintId} className="text-sm text-gray-600">
@@ -165,7 +166,7 @@ export function Select({
   const hintId = hint ? `${fieldId}-hint` : undefined;
   return (
     <div className="space-y-1">
-      <label htmlFor={fieldId} className="block text-sm font-medium text-gray-900">
+      <label htmlFor={fieldId} className="block text-sm font-medium text-ink">
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
@@ -176,7 +177,7 @@ export function Select({
         aria-required={required || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={[errorId, hintId].filter(Boolean).join(' ') || undefined}
-        className={`min-h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${error ? 'border-red-700' : ''} ${className}`}
+        className={`field ${error ? 'border-critical' : ''} ${className}`}
       >
         {placeholder && <option value="">{placeholder}</option>}
         {options.map((option) => (
@@ -200,16 +201,16 @@ export function Select({
 }
 
 const STATUS_CLASSES: Record<BugStatus, string> = {
-  ABIERTO: 'bg-blue-100 text-blue-800',
-  EN_PROGRESO: 'bg-violet-100 text-violet-800',
-  RESUELTO: 'bg-green-100 text-green-800',
-  CERRADO: 'bg-gray-200 text-gray-800',
+  ABIERTO: 'bg-open-bg text-open',
+  EN_PROGRESO: 'bg-progress-bg text-progress',
+  RESUELTO: 'bg-resolved-bg text-resolved',
+  CERRADO: 'bg-neutral-bg text-neutral',
 };
 const PRIORITY_CLASSES: Record<BugPriority, string> = {
-  BAJA: 'bg-slate-100 text-slate-700',
-  MEDIA: 'bg-yellow-100 text-yellow-800',
-  ALTA: 'bg-orange-100 text-orange-800',
-  CRITICA: 'bg-red-700 font-semibold text-white',
+  BAJA: 'bg-neutral-bg text-neutral',
+  MEDIA: 'bg-warning-bg text-warning',
+  ALTA: 'bg-high-bg text-high',
+  CRITICA: 'bg-critical-bg font-semibold text-critical',
 };
 
 export function Badge({
@@ -249,8 +250,8 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-lg border border-gray-200 bg-white p-4 shadow-sm ${className}`}>
-      {title && <h2 className="mb-3 text-lg font-semibold text-gray-900">{title}</h2>}
+    <section className={`panel p-4 sm:p-5 ${className}`}>
+      {title && <h2 className="mb-3 text-lg font-semibold text-ink">{title}</h2>}
       {children}
     </section>
   );
@@ -268,6 +269,7 @@ export function Table<T extends { id: number }>({
   rows,
   mobileTitle,
   mobileTitleKey = 'title',
+  mobileHiddenKeys = [],
   mobileDetails,
   busy = false,
 }: {
@@ -276,6 +278,7 @@ export function Table<T extends { id: number }>({
   rows: T[];
   mobileTitle: (row: T) => ReactNode;
   mobileTitleKey?: string;
+  mobileHiddenKeys?: string[];
   mobileDetails?: (row: T) => ReactNode;
   busy?: boolean;
 }) {
@@ -284,7 +287,7 @@ export function Table<T extends { id: number }>({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b border-gray-200 bg-gray-50 text-gray-700">
+          <thead className="border-b border-line bg-subtle text-muted">
             <tr>
               {columns.map((column) => (
                 <th key={column.key} scope="col" className="px-3 py-3 font-semibold">
@@ -293,9 +296,9 @@ export function Table<T extends { id: number }>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-line">
             {rows.map((row) => (
-              <tr key={row.id} className="hover:bg-gray-50">
+              <tr key={row.id} className="transition-colors hover:bg-subtle">
                 {columns.map((column) => (
                   <td key={column.key} className="px-3 py-3 align-top">
                     {column.render(row)}
@@ -310,7 +313,7 @@ export function Table<T extends { id: number }>({
         {rows.map((row) => (
           <article
             key={row.id}
-            className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+            className="panel p-4"
           >
             <h3 className="font-semibold text-gray-900">{mobileTitle(row)}</h3>
             {mobileDetails && (
@@ -318,7 +321,10 @@ export function Table<T extends { id: number }>({
             )}
             <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
               {columns
-                .filter((column) => column.key !== mobileTitleKey)
+                .filter(
+                  (column) =>
+                    column.key !== mobileTitleKey && !mobileHiddenKeys.includes(column.key),
+                )
                 .map((column) => (
                   <div key={column.key}>
                     <dt className="text-gray-600">{column.header}</dt>
@@ -384,7 +390,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -394,7 +400,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 shadow-xl ${className}`}
+        className={`max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-panel border border-line bg-surface p-5 shadow-overlay ${className}`}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 id={titleId} className="text-xl font-semibold">
@@ -404,7 +410,7 @@ export function Modal({
             type="button"
             aria-label="Cerrar"
             onClick={onClose}
-            className="min-h-10 min-w-10 rounded-md text-2xl text-gray-600 hover:bg-gray-100"
+            className="grid min-h-10 min-w-10 place-items-center rounded-control text-2xl text-muted hover:bg-subtle"
           >
             ×
           </button>
@@ -440,7 +446,7 @@ export function Tabs({
       role="tablist"
       aria-label="Contenido del bug"
       onKeyDown={onKeyDown}
-      className="flex gap-2 border-b border-gray-200"
+      className="flex gap-2 border-b border-line"
     >
       {tabs.map((tab) => (
         <button
@@ -452,7 +458,7 @@ export function Tabs({
           aria-controls={`panel-${tab.id}`}
           tabIndex={activeTab === tab.id ? 0 : -1}
           onClick={() => onChange(tab.id)}
-          className={`min-h-10 border-b-2 px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-blue-600 ${activeTab === tab.id ? 'border-blue-700 text-blue-800' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
+          className={`min-h-10 border-b-2 px-3 text-sm font-semibold transition-colors ${activeTab === tab.id ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink'}`}
         >
           {tab.label}
         </button>
@@ -487,12 +493,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center">
-      <div aria-hidden="true" className="mx-auto mb-3 text-3xl text-gray-500">
-        ○
+    <div className="rounded-panel border border-dashed border-line bg-surface p-8 text-center">
+      <div aria-hidden="true" className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-subtle text-muted">
+        <Inbox size={24} strokeWidth={1.8} />
       </div>
-      <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-      {description && <p className="mt-1 text-gray-600">{description}</p>}
+      <h2 className="text-lg font-semibold text-ink">{title}</h2>
+      {description && <p className="mt-1 text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -502,7 +508,7 @@ export function ErrorAlert({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-300 bg-red-50 p-4 text-red-800"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-critical bg-critical-bg p-4 text-critical"
     >
       <p>{message}</p>
       {onRetry && (
