@@ -18,7 +18,7 @@ npm run prisma:migrate -- --name init
 npm run seed
 ```
 
-La seed crea `admin@bugpilot.dev` / `Admin123!`, y `ana@bugpilot.dev`, `luis@bugpilot.dev` y `sofia@bugpilot.dev` / `Dev12345!`. Sofía queda inactiva para probar RN-02. Genera 20 bugs, comentarios e historial; repetir la seed reemplaza solo sus bugs `Demo:`.
+La seed crea `admin@bugpilot.dev` / `Admin123!`, `ana@bugpilot.dev`, `luis@bugpilot.dev` y `sofia@bugpilot.dev` / `Dev12345!`, además de `agente-ia@bugpilot.dev` / `Agent123!`. Sofía queda inactiva para probar RN-02. Genera 20 bugs generales y los 3 casos de `demo-app/PLANTED_BUGS.md`; repetir la seed reemplaza sus datos de demo.
 
 La seed es solo para el entorno local de desarrollo y demostración.
 
