@@ -243,6 +243,22 @@ Salvo que el escenario diga otra cosa, se asume:
 
 ---
 
+## HU-14 — Agente IA asignable
+
+**Como** ADMIN, **quiero** asignar un bug al usuario especial Agente IA, **para** que prepare una corrección revisable con trazabilidad y sin cerrar el bug por sí solo.
+
+- **Issue:** #33 · **Reglas:** RN-15..RN-20, RN-06, RN-10, RN-11, RN-14
+
+| ID | Escenario | Nivel |
+|---|---|---|
+| AC-14.1 | **Dado** el usuario especial del seed, **cuando** un usuario autenticado consulta `GET /users` o un bug asignado, **entonces** la respuesta incluye `isAgent: true` para Agente IA y `isAgent: false` para usuarios normales; `passwordHash` no se expone. Los campos `isAgent` enviados en creación/edición se rechazan como inválidos y el rol de la cuenta agente no puede cambiarse. | API |
+| AC-14.2 | **Dado** que las credenciales del Agente IA son correctas, **cuando** inicia sesión sin `X-BugPilot-Client: agent-worker`, **entonces** recibe `403 AGENT_LOGIN_RESTRICTED`; con la cabecera exacta recibe 200 e `user.isAgent: true`. Credenciales incorrectas continúan dando `401 INVALID_CREDENTIALS`. | API |
+| AC-14.3 | **Dado** un bug asignado al Agente IA, **cuando** actúa como ese usuario, **entonces** puede pasarlo de `ABIERTO` a `EN_PROGRESO`, comentarlo y pasarlo de `EN_PROGRESO` a `RESUELTO`; cada cambio de estado identifica al agente en el historial. Un bug no asignado al agente no puede ser modificado o comentado por él. | API |
+| AC-14.4 | **Dado** un usuario Agente IA autenticado, **cuando** intenta crear/editar/asignar un bug, cambiar su prioridad, reabrirlo o pasarlo a `CERRADO`, **entonces** no obtiene permiso para la acción; un ADMIN sí puede cerrar el bug después de revisar el PR. | API |
+| AC-14.5 | **Dado** el seed, **cuando** se listan los 3 bugs dirigidos a `demo-app/`, **entonces** están en `ABIERTO`, sin asignado, y sus títulos, descripciones y pasos coinciden exactamente con las tres entradas de `demo-app/PLANTED_BUGS.md`. | API / Datos |
+| AC-14.6 | **Dado** `demo-app/`, **cuando** se ejecutan sus pruebas, **entonces** los flujos normales de catálogo, carrito, búsqueda y login pasan; cada vulnerabilidad/bug plantado tiene una prueba de regresión `it.skip` cuyo nombre empieza `bug plantado:`. | UNIT / API |
+| AC-14.7 | **Dado** que el worker toma un bug asignado, **cuando** completa el ciclo, **entonces** inspecciona solo `demo-app/`, comenta diagnóstico y revisión de vulnerabilidades, implementa y prueba en una rama, abre un PR y comenta el enlace antes de pasar el bug a `RESUELTO`; nunca hace merge ni cierra el bug. El ADMIN revisa el PR y decide el cierre. | Integración / Revisión |
+
 ## Matriz de trazabilidad HU → reglas → issues
 
 | HU | Título | Reglas | Issue back | Issue front | Escenarios |
@@ -260,6 +276,7 @@ Salvo que el escenario diga otra cosa, se asume:
 | HU-11 | Comentarios | RN-09, RN-11, RN-14 | #10 | #15 | AC-11.1 – AC-11.6 |
 | HU-12 | Historial | RN-10, RN-12, RN-14 | #8, #9 | #15 | AC-12.1 – AC-12.5 |
 | HU-13 | Dashboard | RN-05, RN-14, RD-05 | #11 | #16 | AC-13.1 – AC-13.5 |
+| HU-14 | Agente IA asignable | RN-06, RN-10, RN-11, RN-14..RN-20 | #33 | — | AC-14.1 – AC-14.7 |
 
 ### Cobertura de reglas por escenarios
 
@@ -279,6 +296,12 @@ Salvo que el escenario diga otra cosa, se asume:
 | RN-12 | AC-10.1, AC-10.2, AC-10.4 |
 | RN-13 | AC-01.1, AC-01.2, AC-02.1, AC-02.3, AC-03.2 |
 | RN-14 | Todos los escenarios de error (verifican `error.code`) |
+| RN-15 | AC-14.1 |
+| RN-16 | AC-14.2 |
+| RN-17 | AC-14.3, AC-14.4 |
+| RN-18 | AC-14.7 |
+| RN-19 | AC-14.3, AC-14.7 |
+| RN-20 | AC-14.4, AC-14.7 |
 
 ### Flujo E2E principal (PLAN.md §9 P7)
 

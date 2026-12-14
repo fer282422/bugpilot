@@ -41,6 +41,14 @@ paths:
       summary: Iniciar sesión
       operationId: login
       security: []
+      parameters:
+        - name: X-BugPilot-Client
+          in: header
+          required: false
+          description: Debe ser agent-worker para iniciar sesión como el usuario Agente IA (RN-16); la contraseña sigue siendo obligatoria.
+          schema:
+            type: string
+            enum: [agent-worker]
       requestBody:
         required: true
         content:
@@ -67,7 +75,7 @@ paths:
                   code: INVALID_CREDENTIALS
                   message: Email o contraseña incorrectos
         '403':
-          description: Usuario desactivado (USER_INACTIVE, RN-02)
+          description: Usuario desactivado (USER_INACTIVE, RN-02) o login del Agente IA sin X-BugPilot-Client agent-worker (AGENT_LOGIN_RESTRICTED, RN-16).
           content:
             application/json:
               schema:
@@ -181,7 +189,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Un ADMIN no puede desactivarse ni quitarse el rol ADMIN (SELF_MODIFICATION)
+          description: SELF_MODIFICATION (RN-01) o AGENT_IMMUTABLE (RN-15).
           content:
             application/json:
               schema:
@@ -651,6 +659,7 @@ components:
         - UNAUTHORIZED
         - INVALID_CREDENTIALS
         - USER_INACTIVE
+        - AGENT_LOGIN_RESTRICTED
         - FORBIDDEN
         - NOT_FOUND
         - EMAIL_IN_USE
@@ -659,6 +668,7 @@ components:
         - ASSIGNEE_INACTIVE
         - BUG_CLOSED
         - SELF_MODIFICATION
+        - AGENT_IMMUTABLE
         - INTERNAL_ERROR
     ValidationIssue:
       type: object
@@ -700,7 +710,7 @@ components:
 
     User:
       type: object
-      required: [id, name, email, role, active, createdAt]
+      required: [id, name, email, role, active, isAgent, createdAt]
       properties:
         id:
           type: integer
@@ -717,12 +727,16 @@ components:
         active:
           type: boolean
           example: true
+        isAgent:
+          type: boolean
+          description: true solo para la cuenta sistema Agente IA (RN-15).
+          example: false
         createdAt:
           type: string
           format: date-time
     UserRef:
       type: object
-      required: [id, name, email]
+      required: [id, name, email, isAgent]
       properties:
         id:
           type: integer
@@ -734,6 +748,10 @@ components:
           type: string
           format: email
           example: ana@bugpilot.dev
+        isAgent:
+          type: boolean
+          description: true solo para la cuenta sistema Agente IA (RN-15).
+          example: false
 
     Bug:
       type: object

@@ -1,7 +1,7 @@
 # Arquitectura — BugPilot
 
 > Estado: **propuesta** (issue #3) — pendiente de aprobación del director del proyecto.
-> Fuente de verdad de reglas: `docs/specs/business-rules.md` (RN-01..RN-14). Stack: `PLAN.md` sección 2 y `AGENTS.md`.
+> Fuente de verdad de reglas: `docs/specs/business-rules.md` (RN-01..RN-20). Stack: `PLAN.md` sección 2 y `AGENTS.md`.
 > Documentos relacionados: [`data-model.md`](./data-model.md), [`api.md`](./api.md), [`backend/src/docs/openapi.yaml`](../../backend/src/docs/openapi.yaml).
 
 ## 1. Visión general
@@ -14,10 +14,12 @@ BugPilot es una aplicación web de tres piezas que se ejecutan localmente (MVP s
 | **Backend** (`backend/`) | Node 22 + Express 4 + TypeScript + Zod + Prisma | API REST JSON bajo `/api`. Autenticación JWT, autorización por rol, validación, **reglas de negocio**, historial y Swagger UI en `/api/docs`. |
 | **Base de datos** | SQLite (archivo local) vía Prisma | Persistencia de usuarios, bugs, comentarios e historial. |
 | **MCP server** (`mcp-server/`, opcional M7) | `@modelcontextprotocol/sdk`, transporte stdio | Expone la API REST como herramientas para agentes de IA (`list_bugs`, `get_bug`, `create_bug`, `add_comment`, `get_stats`). Es un **cliente más** de la API; no accede a la BD. |
+| **Agent worker** (`agent-worker/`, componente futuro) | Node 22 + TypeScript; cliente REST de BugPilot y herramientas Git | Detecta bugs abiertos asignados a la cuenta Agente IA, actúa con su JWT, revisa y corrige solo `demo-app/`, ejecuta sus pruebas y abre un PR. No hace merge ni cierra bugs (RN-15..RN-20). |
+| **App de demostración** (`demo-app/`) | Node 22 + Express 4 + TypeScript + Vitest + Supertest; datos en memoria | App pequeña con catálogo, carrito, búsqueda HTML y login; contiene exactamente tres fallos documentados para probar el ciclo del agente. Tiene `package.json` propio y no usa base de datos. |
 
 Principios:
 
-1. **Backend como única autoridad.** Toda regla de negocio (RN-01..RN-13) y toda autorización se aplican en el backend; el front y el MCP server son clientes.
+1. **Backend como única autoridad.** Toda regla de negocio (RN-01..RN-20) y toda autorización se aplican en el backend; el front, el worker y el MCP server son clientes.
 2. **Capas estrictas:** `routes → middlewares → controller → service → Prisma`. Las reglas viven solo en los *services*.
 3. **Contrato primero:** `api.md` y `openapi.yaml` definen el contrato; el front consume solo lo documentado.
 4. **Trazabilidad de cambios:** cada modificación relevante de un bug escribe `BugHistory` en la misma transacción (RN-10).
@@ -48,6 +50,8 @@ flowchart LR
 
   AGT["Agente IA externo<br/>Claude Code / Codex"] -- "MCP stdio" --> MCP["BugPilot MCP Server<br/>(opcional M7)"]
   MCP -- "REST + JWT" --> R
+  W["Agent worker<br/>proceso automático"] -- "REST + JWT<br/>login: X-BugPilot-Client: agent-worker" --> R
+  W --> D["demo-app/<br/>RapiEntrega Mini"]
 ```
 
 ### Capas del backend
@@ -257,6 +261,42 @@ Todas las respuestas de error tienen el formato:
 
 ### ADR-07 — Monorepo simple con `backend/` y `frontend/` independientes
 - **Contexto:** un solo repositorio facilita la trazabilidad issue → rama → PR que se evalúa.
-- **Decisión:** un repo con carpetas `backend/`, `frontend/`, `e2e/`, `mcp-server/`, cada una con su `package.json`. Sin npm workspaces ni Turborepo.
+- **Decisión:** un repo con carpetas `backend/`, `frontend/`, `e2e/`, `mcp-server/`, `agent-worker/` y `demo-app/`, cada una con su `package.json`. Sin npm workspaces ni Turborepo.
 - **Alternativas:** dos repositorios; monorepo con workspaces/Turborepo.
 - **Consecuencias:** cero configuración extra y CI con un job por carpeta. Las constantes compartidas se duplican (backend y frontend) en lugar de un paquete común; se controla en review.
+
+### ADR-08 — Agente IA aislado y con revisión humana
+- **Contexto:** el ADMIN debe poder delegar una corrección a un usuario identificable y revisar el resultado antes de cerrar el bug. La automatización no debe tener alcance sobre el propio BugPilot.
+- **Decisión:** se registra el Agente IA como `DEVELOPER` con `isAgent = true`; un proceso `agent-worker/` consume por REST los bugs `ABIERTO` asignados a esa cuenta y usa el login con `X-BugPilot-Client: agent-worker`. El worker solo opera bajo `demo-app/`, crea una rama, ejecuta pruebas y abre un PR. Deja diagnóstico, revisión de vulnerabilidades y enlace al PR como comentarios; los cambios de estado quedan en historial. Pasa a `RESUELTO` tras abrir el PR. Un ADMIN revisa el PR y cierra el bug.
+- **Alternativas:** dar permisos de escritura generales al agente sobre el monorepo; crear un rol adicional para la automatización; ejecutar las correcciones dentro de la API de BugPilot.
+- **Consecuencias:** las capacidades quedan separadas por usuario y directorio y las acciones del bug son auditables. El worker debe comprobar la ruta final de cada operación y limitar la rama a `demo-app/`. `X-BugPilot-Client` es solo un identificador de cliente; la contraseña sigue siendo necesaria y el header no es una frontera de seguridad por sí solo. El worker no tiene capacidad de merge o cierre.
+
+## 9. Ciclo del Agente IA asignable
+
+El worker es un proceso separado del backend. En el diseño previsto, consulta por REST los bugs abiertos asignados a la cuenta agente; no accede directamente a SQLite ni requiere un evento nuevo del backend. Los endpoints existentes de asignación, estado, comentarios e historial conservan la autoridad y trazabilidad.
+
+```mermaid
+flowchart TD
+  A[ADMIN asigna bug a Agente IA] --> H[API guarda assigneeId e historial]
+  H --> P[Worker consulta bugs ABIERTO asignados]
+  P --> L[Login con credenciales y X-BugPilot-Client: agent-worker]
+  L --> S[API pasa bug a EN_PROGRESO]
+  S --> I[Worker inspecciona demo-app y revisa vulnerabilidades]
+  I --> C[Comentario con diagnóstico y hallazgos]
+  C --> B[Worker crea rama y corrige demo-app]
+  B --> T[Ejecuta pruebas; activa pruebas de regresión]
+  T --> PR[Abre PR y comenta su enlace]
+  PR --> R[API pasa bug a RESUELTO; historial registra el cambio]
+  R --> V[ADMIN revisa el PR]
+  V -->|Aprueba| X[ADMIN cierra bug]
+  V -->|Solicita cambios| Y[ADMIN devuelve a EN_PROGRESO con comentario]
+  Y --> I
+```
+
+### Componentes y fronteras
+
+| Componente | Lee | Escribe / ejecuta | Límite |
+|---|---|---|---|
+| `agent-worker/` | Bugs asignados y código bajo `demo-app/` | API REST como Agente IA; rama y PR con archivos de `demo-app/`; pruebas de la demo | Sin acceso de escritura a otros directorios; sin merge ni endpoint de cierre. |
+| BugPilot API | Datos y credenciales del usuario en SQLite | Historial y comentarios; estado según RN-06/RN-17 | Valida identidad, asignación y permisos en services. |
+| `demo-app/` | Datos en memoria y su propio código | Catálogo, carrito, búsqueda HTML y login | No tiene base de datos ni acceso a credenciales de BugPilot. |
