@@ -70,7 +70,12 @@ export class BugPilotApi {
     if (!email || !password) {
       throw new ApiError('CONFIG_ERROR', 'Configura BUGPILOT_EMAIL y BUGPILOT_PASSWORD.');
     }
-    const response = await this.send('/auth/login', { method: 'POST', body: { email, password } });
+    const response = await this.send(
+      '/auth/login',
+      { method: 'POST', body: { email, password } },
+      undefined,
+      { 'X-BugPilot-Client': 'agent-worker' },
+    );
     const login = loginResponse.safeParse(await this.readResponse(response));
     if (!login.success) {
       throw new ApiError('INVALID_API_RESPONSE', 'La API no devolvió un token de sesión válido.');
@@ -83,8 +88,10 @@ export class BugPilotApi {
     path: string,
     { method = 'GET', body }: { method?: 'GET' | 'POST'; body?: object },
     token?: string,
+    extraHeaders?: Record<string, string>,
   ): Promise<Response> {
     const headers = new Headers({ Accept: 'application/json' });
+    for (const [name, value] of Object.entries(extraHeaders ?? {})) headers.set(name, value);
     if (token) headers.set('Authorization', `Bearer ${token}`);
     if (body) headers.set('Content-Type', 'application/json');
 
