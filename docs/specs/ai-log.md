@@ -34,7 +34,8 @@
 | 11 | 2026-12-06 | Code review | code-reviewer | OpenCode / GitHub Copilot | Revisar frontend contra api.md y ux-ui.md | 0 bloqueantes; todas las llamadas coinciden con el contrato; 6 sugerencias (sesión ante errores de red, enlace de críticos, paginación, accesibilidad, tests) | PENDIENTE | PR #27 |
 | 12 | 2026-12-06 | Mejoras | backend-dev / frontend-dev | Codex CLI / gpt-6-luna xhigh | Aplicar las 12 sugerencias del review | Backend 66 tests (97 %), frontend 23 tests; todo verificado por el orquestador | PENDIENTE | PR #26, #27 |
 | 13 | 2026-12-06 | Testing (integración) | orquestador | Claude Code / Claude Opus 5.5 | Levantar backend + frontend y probar el flujo real | Detectó BD sin datos y que `npm run seed` fallaba con el servidor corriendo (EPERM de Prisma); corregido por Codex en #12 | PENDIENTE | PR #26 |
-| 14 | 2026-12-14 | Mejoras | backend-dev | Codex CLI (gpt-6-luna) | Corregir hallazgos del review de IA para issue #33 | agent-worker: 22 tests; demo-app: 14 OK y 3 skipped; MCP: 15; backend: 75; lint worker/demo/backend OK; CI para worker y tienda | PENDIENTE | #33 |
+| 14 | 2026-12-14 | Desarrollo | frontend-dev | Codex CLI / gpt-6-luna | Restaurar el landmark banner con el usuario y revisar selectores E2E | Header con nombre y rol en móvil/escritorio; fixture admin alineado con el seed; E2E 4/4 en Chrome local; frontend lint, 29 pruebas y build OK | PENDIENTE | #18 |
+| 15 | 2026-12-14 | Mejoras | backend-dev | Codex CLI (gpt-6-luna) | Corregir hallazgos del review de IA para issue #33 | agent-worker: 22 tests; demo-app: 14 OK y 3 skipped; MCP: 15; backend: 75; lint worker/demo/backend OK; CI para worker y tienda | PENDIENTE | #33 |
 
 ## Lecciones aprendidas
 - (completar al final)
