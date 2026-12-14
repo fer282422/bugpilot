@@ -79,8 +79,8 @@ Los colores viven como **tokens CSS** en `frontend/src/styles.css` y se exponen 
 - Escala Tailwind de 4 px. Padding de página `p-4 md:p-6`; separación entre secciones `space-y-6`; dentro de cards `p-4`; entre campos de formulario `space-y-4`.
 - Ancho máximo del contenido `max-w-6xl mx-auto`; formularios `max-w-2xl`.
 - Breakpoints: móvil `< md` (768 px), escritorio `≥ md`.
-- **Layout autenticado:** barra lateral fija de 240 px en escritorio (`bg-surface`, borde derecho) con logo + nombre "BugPilot", navegación con íconos y etiquetas (Dashboard, Bugs, Usuarios* solo ADMIN), estado activo inequívoco y, al pie, selector de tema, nombre del usuario + rol y botón "Cerrar sesión". No hay barra de navegación horizontal.
-- **Móvil (< md):** cabecera compacta con logo y botón "Menú" (`aria-expanded`, `aria-controls="nav-principal"`) que abre el mismo menú como **panel deslizante** desde la izquierda con fondo atenuado; se comporta como diálogo modal (§2.7 y §7).
+- **Layout autenticado:** barra lateral fija de 240 px en escritorio (`bg-surface`, borde derecho) con logo + nombre "BugPilot", navegación con íconos y etiquetas (Dashboard, Bugs, Usuarios* solo ADMIN), estado activo inequívoco y, al pie, selector de tema y botón "Cerrar sesión". La cabecera del área de trabajo identifica al usuario conectado con nombre y rol en escritorio y móvil.
+- **Móvil (< md):** la cabecera muestra logo, usuario conectado y botón "Menú" (`aria-expanded`, `aria-controls="nav-principal"`), que abre el mismo menú como **panel deslizante** desde la izquierda con fondo atenuado; se comporta como diálogo modal (§2.7 y §7). En escritorio la cabecera mantiene la identidad del usuario sobre el contenido.
 - Ancho máximo del contenido `max-w-7xl`; las tarjetas usan `rounded-panel` y `shadow-card`.
 
 ### 2.6 Componentes base
@@ -608,7 +608,7 @@ sequenceDiagram
 
 | Elemento | Escritorio (≥ md) | Móvil (< md) |
 |---|---|---|
-| Navegación | Barra lateral fija de 240 px (logo, enlaces con icono, tema y cuenta al pie) | Cabecera compacta + botón "Menú" que abre el panel deslizante (`aria-expanded`, `aria-controls`, diálogo modal) |
+| Navegación | Barra lateral fija de 240 px (logo, enlaces con icono, tema y cierre de sesión); la cabecera sobre el contenido muestra nombre y rol | Cabecera compacta con logo, nombre y rol + botón "Menú" que abre el panel deslizante (`aria-expanded`, `aria-controls`, diálogo modal) |
 | Tarjetas del dashboard | 4 columnas (`grid-cols-4`) | 2 columnas (`grid-cols-2`) |
 | Gráficas | 2 columnas | 1 columna, altura 240 px |
 | **Lista de bugs** | `Table` | **Tarjetas apiladas**: "#42 · título" (enlace), fila de badges, "Asignado: Luis · hace 2 h" |

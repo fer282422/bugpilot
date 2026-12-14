@@ -40,6 +40,7 @@ describe('layout', () => {
   it('integra la identidad, navegación por rol y selector de tema', () => {
     renderLayout();
 
+    expect(screen.getByRole('banner')).toHaveTextContent('Admin BugPilot');
     expect(screen.getAllByRole('link', { name: 'BugPilot' })).toHaveLength(2);
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
