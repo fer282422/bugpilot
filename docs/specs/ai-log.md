@@ -36,6 +36,7 @@
 | 20 | 2026-12-14 | Mejoras | tech-writer | Codex CLI / gpt-6-luna | Completar documentación final del issue #21 | README, CHANGELOG v1.0.0, diagrama final y AI log; 75 pruebas backend (97,7% de cobertura) y 32 frontend; E2E bloqueado por puerto 3100 ocupado | BORRADOR — el director debe confirmar tras revisar la documentación | #21, PR pendiente |
 | 21 | 2026-12-14 | Desarrollo | frontend-dev | Codex CLI / gpt-6-luna | Restaurar el landmark banner con el usuario y revisar selectores E2E | Header con nombre y rol en móvil/escritorio; fixture admin alineado con el seed; E2E 4/4 en Chrome local; frontend lint, 29 pruebas y build OK | PENDIENTE | #18 |
 | 22 | 2026-12-14 | Mejoras | backend-dev | Codex CLI (gpt-6-luna) | Corregir hallazgos del review de IA para issue #33 | agent-worker: 22 tests; demo-app: 14 OK y 3 skipped; MCP: 15; backend: 75; lint worker/demo/backend OK; CI para worker y tienda | PENDIENTE | #33 |
+| 23 | 2026-12-14 | Desarrollo | backend-dev | Codex CLI (gpt-6-luna) | Fijar el esfuerzo de razonamiento de Codex para issue #40 | AGENT_CODER_EFFORT validado y aplicado a Codex; agent-worker: 24 tests y lint OK | PENDIENTE | #40 |
 ## Lecciones aprendidas
 - Definir las reglas y el contrato antes de programar ayudó a detectar cinco inconsistencias entre specs y a fijar 74 escenarios de aceptación.
 - La revisión independiente de backend y frontend dejó 12 sugerencias concretas que se aplicaron antes de integrar los cambios.
